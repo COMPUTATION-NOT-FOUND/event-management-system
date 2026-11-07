@@ -41,6 +41,15 @@ export default function SignIn() {
       if (privilege >= 2) {
         // Admin: Route to admin dashboard
         router.push('/admin')
+      } else if (privilege === 1) {
+        // Society Head: Route to their society page
+        const societyId = userData?.societyId
+        if (societyId) {
+          router.push(`/societies/${societyId}`)
+        } else {
+          // Fallback if societyId is missing, though it should exist for privilege 1
+          router.push('/waitlist') 
+        }
       } else {
         // Normal user: Route to waitlist page
         router.push('/waitlist')
@@ -54,17 +63,17 @@ export default function SignIn() {
   }
 
   return (
-    <div className="min-h-screen bg-[#110205] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       {/* Central Glassmorphic Card */}
       <div className="w-full max-w-md glass rounded-xl p-8 space-y-8">
         {/* Logo and Title */}
         <div className="flex flex-col items-center gap-4">
-          <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-[#d02243] to-[#84162b] flex items-center justify-center">
+          <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-electric-blue to-magenta flex items-center justify-center">
             <span className="text-white font-bold text-2xl">IE</span>
           </div>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-white mb-2">Welcome Back</h1>
-            <p className="text-[rgba(255,255,255,0.6)]">Sign in to your IEMS account</p>
+            <p className="text-muted-foreground">Sign in to your IEMS account</p>
           </div>
         </div>
 
@@ -90,7 +99,7 @@ export default function SignIn() {
               value={formData.email}
               onChange={handleInputChange}
               required
-              className="w-full px-4 py-2.5 rounded-lg bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.15)] text-white placeholder-[rgba(255,255,255,0.4)] focus:outline-none focus:border-[#d02243] focus:ring-1 focus:ring-[#d02243] transition-all"
+              className="w-full px-4 py-2.5 rounded-lg bg-input border border-border text-white placeholder-muted-foreground focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-all"
             />
           </div>
 
@@ -108,12 +117,12 @@ export default function SignIn() {
                 value={formData.password}
                 onChange={handleInputChange}
                 required
-                className="w-full px-4 py-2.5 rounded-lg bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.15)] text-white placeholder-[rgba(255,255,255,0.4)] focus:outline-none focus:border-[#d02243] focus:ring-1 focus:ring-[#d02243] transition-all"
+                className="w-full px-4 py-2.5 rounded-lg bg-input border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-all"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[rgba(255,255,255,0.5)] hover:text-white transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -124,7 +133,7 @@ export default function SignIn() {
           <div className="text-right">
             <Link
               href="/forgot-password"
-              className="text-sm text-[#d02243] hover:text-[#aa1c37] transition-colors font-medium"
+              className="text-sm text-primary hover:text-secondary transition-colors font-medium"
             >
               Forgot Password?
             </Link>
@@ -134,7 +143,7 @@ export default function SignIn() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 px-4 bg-[#d02243] hover:bg-[#aa1c37] disabled:opacity-50 text-white font-semibold rounded-lg transition-colors duration-200"
+            className="w-full py-2.5 px-4 glow-button disabled:opacity-50 rounded-lg transition-colors duration-200"
           >
             {isLoading ? 'Signing in...' : 'Sign In'}
           </button>
@@ -144,7 +153,7 @@ export default function SignIn() {
         <div className="text-center">
           <p className="text-[rgba(255,255,255,0.6)]">
             Don&apos;t have an account?{' '}
-            <Link href="/signup" className="text-[#d02243] hover:text-[#aa1c37] font-semibold transition-colors">
+            <Link href="/signup" className="text-primary hover:text-secondary font-semibold transition-colors">
               Sign Up
             </Link>
           </p>
