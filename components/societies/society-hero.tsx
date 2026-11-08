@@ -44,7 +44,6 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Settings } from "lucide-react"
-import { useRouter } from "next/navigation"
 import Link from "next/link"
 
 /**
@@ -59,6 +58,10 @@ interface SocietyHeroProps {
   isManagementView?: boolean;
   /** The ID of the society, used for navigation or actions. */
   societyId: string;
+  /** Called when a head or admin clicks "Edit Profile" or the settings icon. */
+  onEdit?: () => void;
+  /** Public contact address; enables the "Contact Society" button. */
+  contactEmail?: string;
 }
 
 /**
@@ -168,12 +171,11 @@ const ThemedButton = ({ children, onClick, linkHref, className = "", buttonStyle
  * }
  * ```
  */
-export default function SocietyHero({ societyName, theme, isManagementView = false }: SocietyHeroProps) {
-  const router = useRouter()
+export default function SocietyHero({ societyName, theme, isManagementView = false, onEdit, contactEmail }: SocietyHeroProps) {
   const logo = societyName ? societyName.charAt(0).toUpperCase() : ''
 
   const handleEditClick = () => {
-    router.push('/coming-soon')
+    onEdit?.()
   }
 
   return (
@@ -220,14 +222,20 @@ export default function SocietyHero({ societyName, theme, isManagementView = fal
             <p className="mb-6" style={{ color: `var(--text-secondary-${theme})` }}>
               {isManagementView ? "Manage your society and events" : "Join our community and explore amazing events"}
             </p>
-            <ThemedButton
-              onClick={isManagementView ? handleEditClick : undefined}
-              disabled={!isManagementView}
-              className="font-semibold"
-              theme={theme}
-            >
-              {isManagementView ? "Edit Profile" : "Follow Society"}
-            </ThemedButton>
+            {isManagementView ? (
+              <ThemedButton onClick={handleEditClick} className="font-semibold" theme={theme}>
+                Edit Profile
+              </ThemedButton>
+            ) : (
+              <ThemedButton
+                linkHref={contactEmail ? `mailto:${contactEmail}` : undefined}
+                disabled={!contactEmail}
+                className="font-semibold"
+                theme={theme}
+              >
+                Contact Society
+              </ThemedButton>
+            )}
           </div>
         </div>
       </div>

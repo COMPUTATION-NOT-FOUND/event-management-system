@@ -48,11 +48,11 @@ export default function SignIn() {
           router.push(`/societies/${societyId}`)
         } else {
           // Fallback if societyId is missing, though it should exist for privilege 1
-          router.push('/waitlist') 
+          router.push('/events')
         }
       } else {
-        // Normal user: Route to waitlist page
-        router.push('/waitlist')
+        // Normal user: browse events
+        router.push('/events')
       }
     } catch (err) {
       const error = err as { message?: string }

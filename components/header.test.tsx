@@ -7,7 +7,8 @@
  * Comprehensive tests for the site header/navigation bar covering:
  * - Semantic HTML structure (header element)
  * - Brand logo rendering and navigation
- * - Search button functionality (disabled state)
+ * - Search box that opens /events?q=
+ * - Links to Events, Societies and Calendar
  * - Login button rendering and navigation
  * - Sign up button rendering and navigation
  * - Profile menu for authenticated users
@@ -20,11 +21,11 @@
  * - **Content Tests**: Ensures logo and buttons render
  * - **Navigation Tests**: Verifies router.push calls for login/signup/home
  * - **Interactive Tests**: Confirms button clicks trigger navigation
- * - **Accessibility Tests**: Checks action buttons are enabled, search is disabled
+ * - **Accessibility Tests**: Checks action buttons and search are enabled
  * - **Authentication Tests**: Validates login/signup vs ProfileMenu display
  * 
  * @edgeCases
- * - Disabled search button with "Coming soon" tooltip
+ * - Empty search goes to /events with no query
  * - Authenticated vs unauthenticated UI states
  * - Multiple buttons with different states
  * - User interaction with userEvent for realistic testing
@@ -33,11 +34,11 @@
  * 
  * @expectedValues
  * - 1 header element
- * - At least 3 buttons (search + login + sign up) when not authenticated
+ * - 2 buttons (login + sign up) when not authenticated
  * - Login button navigates to: /signin
  * - Sign up button navigates to: /signup
  * - Logo navigates to: /
- * - Search button is disabled
+ * - Search submits to: /events?q=<query>
  * - ProfileMenu shown when user is authenticated
  * - Login/signup buttons hidden when authenticated
  */
@@ -109,21 +110,40 @@ describe('Header', () => {
     expect(spans.length).toBeGreaterThan(0)
   })
 
-  it('should render search input', () => {
+  it('should render an enabled search box', () => {
     render(<Header />)
-    
-    // Search container should have "Coming soon" title
-    const searchContainer = screen.getByTitle('Coming soon')
-    expect(searchContainer).toBeInTheDocument()
-    
-    // Search is now a disabled input field
-    const searchInput = screen.getByPlaceholderText('Search events...')
-    expect(searchInput).toBeInTheDocument()
-    expect(searchInput).toBeDisabled()
-    
-    // Should have login and sign up buttons (2 total)
+
+    const searchInput = screen.getByRole('searchbox', { name: /search events/i })
+    expect(searchInput).toBeEnabled()
+
+    // Only the login and sign up buttons
     const buttons = screen.getAllByRole('button')
     expect(buttons.length).toBe(2)
+  })
+
+  it('should open /events with the query when search is submitted', async () => {
+    const user = userEvent.setup()
+    render(<Header />)
+
+    await user.type(screen.getByRole('searchbox', { name: /search events/i }), 'tech talk{Enter}')
+    expect(mockPush).toHaveBeenCalledWith('/events?q=tech%20talk')
+  })
+
+  it('should open /events when an empty search is submitted', async () => {
+    const user = userEvent.setup()
+    render(<Header />)
+
+    await user.type(screen.getByRole('searchbox', { name: /search events/i }), '   {Enter}')
+    expect(mockPush).toHaveBeenCalledWith('/events')
+  })
+
+  it('should link to events, societies and calendar', () => {
+    render(<Header />)
+
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(nav.querySelector('a[href="/events"]')).toHaveTextContent('Events')
+    expect(nav.querySelector('a[href="/societies"]')).toHaveTextContent('Societies')
+    expect(nav.querySelector('a[href="/calendar"]')).toHaveTextContent('Calendar')
   })
 
   it('should render login button', () => {

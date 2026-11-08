@@ -63,26 +63,33 @@ describe('SocietyHero', () => {
     expect(screen.getByTitle('Edit Society Profile')).toBeInTheDocument()
   })
 
-  it('should render "Follow Society" button when isManagementView is false', () => {
+  it('should render a disabled "Contact Society" button when there is no contact email', () => {
     render(<SocietyHero societyName="Test Society" theme="default" societyId="123" isManagementView={false} />)
-    expect(screen.getByText('Follow Society')).toBeInTheDocument()
+    expect(screen.getByText('Contact Society').closest('button')).toBeDisabled()
   })
 
-  it('should call router.push with "/coming-soon" when "Edit Profile" is clicked', async () => {
+  it('should link "Contact Society" to the society email', () => {
+    render(<SocietyHero societyName="Test Society" theme="default" societyId="123" contactEmail="soc@khi.iba.edu.pk" />)
+    expect(screen.getByText('Contact Society').closest('a')).toHaveAttribute('href', 'mailto:soc@khi.iba.edu.pk')
+  })
+
+  it('should call onEdit when "Edit Profile" is clicked', async () => {
     const user = userEvent.setup()
-    render(<SocietyHero societyName="Test Society" theme="default" societyId="123" isManagementView />)
-    
+    const onEdit = jest.fn()
+    render(<SocietyHero societyName="Test Society" theme="default" societyId="123" isManagementView onEdit={onEdit} />)
+
     await user.click(screen.getByText('Edit Profile'))
-    
-    expect(mockPush).toHaveBeenCalledWith('/coming-soon')
+
+    expect(onEdit).toHaveBeenCalledTimes(1)
   })
 
-  it('should call router.push with "/coming-soon" when "Settings" is clicked', async () => {
+  it('should call onEdit when the settings icon is clicked', async () => {
     const user = userEvent.setup()
-    render(<SocietyHero societyName="Test Society" theme="default" societyId="123" isManagementView />)
-    
+    const onEdit = jest.fn()
+    render(<SocietyHero societyName="Test Society" theme="default" societyId="123" isManagementView onEdit={onEdit} />)
+
     await user.click(screen.getByTitle('Edit Society Profile'))
-    
-    expect(mockPush).toHaveBeenCalledWith('/coming-soon')
+
+    expect(onEdit).toHaveBeenCalledTimes(1)
   })
 })

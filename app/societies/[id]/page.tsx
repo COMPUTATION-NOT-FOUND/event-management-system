@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from "next/navigation"
+import { useParams } from "next/navigation"
 import { getAuth, onAuthStateChanged } from "firebase/auth"
-import { doc, getDoc, collection, getDocs, query, where, updateDoc, arrayRemove, deleteDoc } from "firebase/firestore"
+import { doc, getDoc, collection, getDocs, query, where, updateDoc, arrayRemove, deleteDoc, serverTimestamp } from "firebase/firestore"
 import { app, firestore } from "../../../firebase"
 import { getUserPrivilege, UserPrivilege } from "@/lib/privileges"
 import { Society, Member, Event, EventContent } from "@/lib/societies/types"
@@ -11,11 +11,11 @@ import { Society, Member, Event, EventContent } from "@/lib/societies/types"
 import SocietyHeader from "@/components/societies/society-header"
 import SocietyHero from "@/components/societies/society-hero"
 import SocietyTabs from "@/components/societies/society-tabs"
+import EditSocietyModal, { SocietyProfileUpdate } from "@/components/societies/edit-society-modal"
 import LoadingScreen from "@/components/loading-screen"
 
 export default function SocietyPage() {
   const params = useParams()
-  const router = useRouter()
   const societyId = params.id as string
   const [societyData, setSocietyData] = useState<Society | null>(null)
   const [events, setEvents] = useState<Event[]>([])
@@ -25,6 +25,7 @@ export default function SocietyPage() {
 
   const auth = getAuth(app)
   const [isManagementView, setIsManagementView] = useState(false)
+  const [isEditOpen, setIsEditOpen] = useState(false)
 
   // Effect for fetching society data
   useEffect(() => {
@@ -97,18 +98,15 @@ export default function SocietyPage() {
         const privilege = await getUserPrivilege(user.uid)
         const isAdmin = privilege >= UserPrivilege.ADMIN
 
-        if (isHead || isAdmin) {
-          setIsManagementView(true)
-        } else {
-          router.push('/coming-soon')
-        }
-      } else if (societyData) { // If there's society data but no user
-        router.push('/coming-soon')
+        // Heads and admins get the management view; everyone else sees the public profile.
+        setIsManagementView(isHead || isAdmin)
+      } else {
+        setIsManagementView(false)
       }
     })
 
     return () => unsubscribe()
-  }, [auth, societyData, router])
+  }, [auth, societyData])
 
 
   /**
@@ -172,6 +170,21 @@ export default function SocietyPage() {
     }
   }
 
+  /**
+   * @function handleSaveSociety
+   *
+   * Saves the profile fields edited in {@link EditSocietyModal} and closes the modal.
+   */
+  const handleSaveSociety = async (update: SocietyProfileUpdate) => {
+    try {
+      await updateDoc(doc(firestore, 'societies', societyId), { ...update, updatedAt: serverTimestamp() })
+      setSocietyData(prev => prev ? { ...prev, ...update } : prev)
+      setIsEditOpen(false)
+    } catch (err) {
+      console.error("Error updating society:", err)
+    }
+  }
+
   const themeStyles = `
     :root {
       --bg-default: oklch(0.08 0 0);
@@ -220,6 +233,8 @@ export default function SocietyPage() {
                 theme="default" 
                 isManagementView={isManagementView}
                 societyId={societyId}
+                contactEmail={societyData.contactEmail}
+                onEdit={() => setIsEditOpen(true)}
               />
               <SocietyTabs
                 theme="default"
@@ -230,6 +245,15 @@ export default function SocietyPage() {
                 handleDeleteEvent={handleDeleteEvent}
                 handleEditEvent={handleEditEvent}
               />
+              {isManagementView && (
+                <EditSocietyModal
+                  isOpen={isEditOpen}
+                  onClose={() => setIsEditOpen(false)}
+                  onSubmit={handleSaveSociety}
+                  society={societyData}
+                  theme="default"
+                />
+              )}
             </>
           )}
         </div>

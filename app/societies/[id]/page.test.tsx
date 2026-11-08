@@ -123,8 +123,8 @@ const mockEventData = {
  * **Authorization & Redirects:**
  * - User Privilege >= 2 (Admin): `isManagementView` is true, no redirect.
  * - User is a Society Head: `isManagementView` is true, no redirect.
- * - User Privilege < 2 (Normal User): Redirect to `/coming-soon`.
- * - No authenticated user: Redirect to `/coming-soon`.
+ * - User Privilege < 2 (Normal User): Public view, no redirect.
+ * - No authenticated user: Public view, no redirect.
  * 
  * **Event Deletion:**
  * - `handleDeleteEvent('event-id')` calls `deleteDoc` with the event's path and `updateDoc` to remove the ID from the society's event list.
@@ -303,7 +303,7 @@ describe('SocietyPage', () => {
         });
       });
 
-      it('should redirect when user is not a society head or admin', async () => {
+      it('should show the public view when user is not a society head or admin', async () => {
         ;(getUserPrivilege as jest.Mock).mockResolvedValue(0) // Normal user
         render(<SocietyPage />);
     
@@ -316,11 +316,13 @@ describe('SocietyPage', () => {
         });
     
         await waitFor(() => {
-            expect(mockPush).toHaveBeenCalledWith('/coming-soon')
+            const lastHeroCallArgs = (SocietyHero as jest.Mock).mock.calls.slice(-1)[0];
+            expect(lastHeroCallArgs[0]).toHaveProperty('isManagementView', false);
+            expect(mockPush).not.toHaveBeenCalled()
         });
       });
     
-      it('should redirect when user is not logged in', async () => {
+      it('should show the public view when user is not logged in', async () => {
         render(<SocietyPage />);
     
         await screen.findByTestId('society-hero');
@@ -332,7 +334,9 @@ describe('SocietyPage', () => {
         });
     
         await waitFor(() => {
-            expect(mockPush).toHaveBeenCalledWith('/coming-soon')
+            const lastHeroCallArgs = (SocietyHero as jest.Mock).mock.calls.slice(-1)[0];
+            expect(lastHeroCallArgs[0]).toHaveProperty('isManagementView', false);
+            expect(mockPush).not.toHaveBeenCalled()
         });
       });
   });

@@ -1,6 +1,7 @@
 "use client"
 
 import { Search, LogIn, UserPlus } from "lucide-react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
@@ -16,7 +17,8 @@ import { ProfileMenu } from "./profile-menu"
  * @remarks
  * This component provides the main navigation header with:
  * - IEMS logo with brand colors
- * - Search button (desktop only)
+ * - Links to Events, Societies and Calendar
+ * - Event search (desktop only), which opens /events?q=...
  * - Login/Sign Up buttons for guests
  * - Profile menu for authenticated users
  * - Sticky positioning at top of viewport
@@ -53,9 +55,16 @@ import { ProfileMenu } from "./profile-menu"
  * 
  * @category Components
  */
+const NAV_LINKS = [
+  { href: "/events", label: "Events" },
+  { href: "/societies", label: "Societies" },
+  { href: "/calendar", label: "Calendar" },
+]
+
 export default function Header() {
   const router = useRouter()
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null)
+  const [search, setSearch] = useState("")
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -76,17 +85,35 @@ export default function Header() {
           <span className="text-white font-semibold text-lg hidden sm:inline">IEMS</span>
         </div>
 
+        <nav aria-label="Main" className="hidden md:flex items-center gap-6 text-sm">
+          {NAV_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="text-muted-foreground hover:text-white transition">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+
         {/* Right side - Search, Profile Menu or Login/Sign Up */}
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full backdrop-blur-md bg-white/5 border border-white/10 hover:border-white/20 transition opacity-50 cursor-not-allowed" title="Coming soon">
-            <Search className="w-4 h-4 text-white/50" />
+          <form
+            role="search"
+            className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full backdrop-blur-md bg-white/5 border border-white/10 hover:border-white/20 focus-within:border-white/30 transition"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const q = search.trim()
+              router.push(q ? `/events?q=${encodeURIComponent(q)}` : "/events")
+            }}
+          >
+            <Search className="w-4 h-4 text-white/50" aria-hidden />
             <input
-              type="text"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search events"
               placeholder="Search events..."
               className="bg-transparent text-white text-sm placeholder-white/40 focus:outline-none w-32"
-              disabled
             />
-          </div>
+          </form>
 
           {currentUser ? (
             <ProfileMenu />

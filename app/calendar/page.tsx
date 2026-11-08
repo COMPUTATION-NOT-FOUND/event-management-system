@@ -6,6 +6,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import LoadingScreen from "@/components/loading-screen"
+import Header from "@/components/header"
 import { collection, query, where, orderBy, getDocs } from "firebase/firestore"
 import { firestore } from "@/firebase"
 
@@ -205,28 +206,10 @@ export default function CalendarView() {
 
   return (
     <main className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-background/80 border-b border-border">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-electric-blue to-magenta flex items-center justify-center">
-              <span className="text-white font-bold text-lg">IE</span>
-            </div>
-            <span className="text-white font-semibold text-lg hidden sm:inline">Calendar</span>
-          </div>
-          <Link href="/signin">
-            <Button
-              variant="ghost"
-              className="text-muted-foreground hover:text-foreground hover:bg-accent"
-            >
-              Back to Dashboard
-            </Button>
-          </Link>
-        </div>
-      </header>
+      <Header />
 
       {/* Main Content - Centered Calendar */}
-      <div className="max-w-7xl mx-auto px-6 py-8 min-h-[calc(100vh-180px)] flex items-center justify-center">
+      <div className="max-w-7xl mx-auto px-6 pt-28 pb-8 min-h-[calc(100vh-180px)] flex items-center justify-center">
         {loading ? (
           <LoadingScreen />
         ) : error ? null : (

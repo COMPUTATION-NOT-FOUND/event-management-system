@@ -120,11 +120,13 @@ export default function WaitlistThankYou() {
             </div>
           </div>
 
-          {/* Coming Soon Badge */}
+          {/* Browse now */}
           <div className="rounded-lg bg-primary/10 border border-primary/20 p-4">
             <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-primary">Coming Soon:</span> Discover events, 
-              manage societies, and connect with the IBA community all in one place.
+              <span className="font-semibold text-primary">Already live:</span> browse{' '}
+              <Link href="/events" className="text-primary hover:underline">events</Link>,{' '}
+              <Link href="/societies" className="text-primary hover:underline">societies</Link> and the{' '}
+              <Link href="/calendar" className="text-primary hover:underline">calendar</Link>.
             </p>
           </div>
 
