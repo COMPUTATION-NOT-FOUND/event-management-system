@@ -8,7 +8,7 @@
  * - Authentication checks (redirect to signup if not signed in)
  * - Verification status display (email, instructions, verification state)
  * - Resend verification email functionality
- * - Privilege-based routing (waitlist for users, admin for admins)
+ * - Privilege-based routing (events for users, admin for admins)
  * - Firestore updates (emailVerified field, timestamp)
  * - Error handling (unverified state, network errors)
  * - User experience (loading states, success messages)
@@ -18,7 +18,7 @@
  * - **Verification Display**: Shows user email, instructions, verification status
  * - **Resend Functionality**: Sends new verification email on button click
  * - **Check Verification**: Reloads user, checks emailVerified status
- * - **Privilege Routing**: Redirects based on privilege level (0/1 → waitlist, 2 → admin)
+ * - **Privilege Routing**: Redirects based on privilege level (0/1 → events, 2 → admin)
  * - **Firestore Updates**: Updates emailVerified and timestamp on verification
  * - **Error Handling**: Displays errors for unverified state, network failures
  * - **Already Verified**: Redirects if user revisits page after verification
@@ -27,8 +27,8 @@
  * - Not signed in: redirect to /signup
  * - Unverified email: shows verification page with resend option
  * - Already verified user: immediate redirect based on privilege
- * - Privilege 0 (normal user): redirect to /waitlist
- * - Privilege 1 (society head): redirect to /waitlist
+ * - Privilege 0 (normal user): redirect to /events
+ * - Privilege 1 (society head): redirect to /events
  * - Privilege 2 (admin): redirect to /admin
  * - Network error during resend: error message displayed
  * - Firestore update fails: error handled gracefully
@@ -50,8 +50,8 @@
  * - Success: updates Firestore with emailVerified=true and timestamp
  * 
  * **Routing:**
- * - Verified + privilege 0: redirect to /waitlist
- * - Verified + privilege 1: redirect to /waitlist
+ * - Verified + privilege 0: redirect to /events
+ * - Verified + privilege 1: redirect to /events
  * - Verified + privilege 2: redirect to /admin
  * - Already verified on page load: immediate redirect
  * 
@@ -78,6 +78,7 @@ type MockUser = {
   email: string
   emailVerified: boolean
   reload?: () => Promise<void>
+  getIdToken?: (force?: boolean) => Promise<string>
 }
 
 // Mock Next.js router
@@ -217,6 +218,7 @@ describe('VerifyEmail Page', () => {
         email: 'test@example.com',
         emailVerified: false,
         reload: mockReload,
+        getIdToken: jest.fn().mockResolvedValue('token'),
       }
       mockAuth.currentUser = mockUser
 
@@ -246,7 +248,7 @@ describe('VerifyEmail Page', () => {
   })
 
   describe('User with privilege < 2 (normal user or society head)', () => {
-    it('should redirect to /waitlist when verified user has privilege 0', async () => {
+    it('should redirect to /events when verified user has privilege 0', async () => {
       jest.useFakeTimers()
 
       ;(getDoc as jest.Mock).mockResolvedValue({
@@ -266,6 +268,7 @@ describe('VerifyEmail Page', () => {
         email: 'test@example.com',
         emailVerified: false,
         reload: mockReload,
+        getIdToken: jest.fn().mockResolvedValue('token'),
       }
       mockAuth.currentUser = mockUser
 
@@ -296,13 +299,13 @@ describe('VerifyEmail Page', () => {
       jest.advanceTimersByTime(2000)
 
       await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/waitlist')
+        expect(mockPush).toHaveBeenCalledWith('/events')
       })
 
       jest.useRealTimers()
     })
 
-    it('should redirect to /waitlist when verified user has privilege 1 (society head)', async () => {
+    it('should redirect to /events when verified user has privilege 1 (society head)', async () => {
       jest.useFakeTimers()
 
       ;(getDoc as jest.Mock).mockResolvedValue({
@@ -322,6 +325,7 @@ describe('VerifyEmail Page', () => {
         email: 'societyhead@khi.iba.edu.pk',
         emailVerified: false,
         reload: mockReload,
+        getIdToken: jest.fn().mockResolvedValue('token'),
       }
       mockAuth.currentUser = mockUser
 
@@ -352,13 +356,13 @@ describe('VerifyEmail Page', () => {
       jest.advanceTimersByTime(2000)
 
       await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/waitlist')
+        expect(mockPush).toHaveBeenCalledWith('/events')
       })
 
       jest.useRealTimers()
     })
 
-    it('should redirect to /waitlist if already verified user with privilege < 2 revisits page', async () => {
+    it('should redirect to /events if already verified user with privilege < 2 revisits page', async () => {
       jest.useFakeTimers()
 
       ;(getDoc as jest.Mock).mockResolvedValue({
@@ -390,7 +394,7 @@ describe('VerifyEmail Page', () => {
       jest.advanceTimersByTime(2000)
 
       await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/waitlist')
+        expect(mockPush).toHaveBeenCalledWith('/events')
       })
 
       jest.useRealTimers()
@@ -418,6 +422,7 @@ describe('VerifyEmail Page', () => {
         email: 'admin@khi.iba.edu.pk',
         emailVerified: false,
         reload: mockReload,
+        getIdToken: jest.fn().mockResolvedValue('token'),
       }
       mockAuth.currentUser = mockUser
 

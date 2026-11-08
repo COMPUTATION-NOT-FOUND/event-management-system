@@ -18,6 +18,8 @@ const config: Config = {
     '**/__tests__/**/*.[jt]s?(x)',
     '**/?(*.)+(spec|test).[jt]s?(x)'
   ],
+  // archive/ holds retired code; tests/ needs the Firebase emulators (see jest.emulator.config.ts).
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/archive/', '<rootDir>/tests/', '<rootDir>/e2e/'],
   collectCoverageFrom: [
     'app/**/*.{js,jsx,ts,tsx}',
     'components/**/*.{js,jsx,ts,tsx}',

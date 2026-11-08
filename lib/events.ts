@@ -1,7 +1,5 @@
-import { doc, setDoc, getFirestore, getDoc, updateDoc, arrayUnion, deleteDoc, arrayRemove } from "firebase/firestore";
-import { app } from "../firebase";
-
-const firestore = getFirestore(app);
+import { doc, setDoc, getDoc, updateDoc, arrayUnion, deleteDoc, arrayRemove } from "firebase/firestore";
+import { firestore } from "../firebase";
 
 /**
  * Creates a new event in Firestore

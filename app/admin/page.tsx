@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getAuth, onAuthStateChanged } from "firebase/auth"
-import { doc, getDoc, setDoc, collection, getDocs, updateDoc } from "firebase/firestore"
+import { doc, getDoc, collection, getDocs } from "firebase/firestore"
 import { app, firestore } from "../../firebase"
 import { Plus, Trash2, User, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -11,18 +11,17 @@ import { Select } from "@/components/ui/select"
 import { ToastContainer, showToast } from "@/components/ui/toast"
 import LoadingScreen from "@/components/loading-screen"
 import { ProfileMenu } from "@/components/profile-menu"
+import { landingPathFor } from "@/lib/auth/account"
+import {
+  AdminError,
+  assignSocietyHead,
+  createSociety,
+  removeSocietyHead,
+  type AdminSociety,
+  type HeadRole,
+} from "@/lib/admin/society-admin"
 
-interface Society {
-  id: string
-  name: string
-  dateCreated: string
-  heads: {
-    CEO: string | null
-    CFO: string | null
-    COO: string | null
-  }
-  maxHeads: number
-}
+type Society = AdminSociety
 
 interface AdminStats {
   totalUsers: number
@@ -50,7 +49,7 @@ export default function AdminDashboard() {
   const [showManageHeadsModal, setShowManageHeadsModal] = useState(false)
   const [selectedSociety, setSelectedSociety] = useState<Society | null>(null)
   const [newHeadEmail, setNewHeadEmail] = useState("")
-  const [newHeadRole, setNewHeadRole] = useState<"CEO" | "CFO" | "COO">("CEO")
+  const [newHeadRole, setNewHeadRole] = useState<HeadRole>("CEO")
   const [isCreatingSociety, setIsCreatingSociety] = useState(false)
   const [isInvitingHead, setIsInvitingHead] = useState(false)
   const [headDetails, setHeadDetails] = useState<{ [userId: string]: { name: string; email: string } }>({})
@@ -106,7 +105,7 @@ export default function AdminDashboard() {
         const privilege = userData?.privilege ?? 0
 
         if (privilege < 2) {
-          router.push("/waitlist")
+          router.push(landingPathFor(userData))
           return
         }
 
@@ -160,201 +159,61 @@ export default function AdminDashboard() {
     return Object.values(heads).filter((id) => id !== null).length
   }
 
+  /** Shows the lib's message for expected problems and a generic one for anything else. */
+  const showError = (error: unknown, fallback: string) => {
+    if (error instanceof AdminError) {
+      showToast(error.message, "error")
+    } else {
+      console.error(fallback, error)
+      showToast(fallback, "error")
+    }
+  }
+
+  const replaceHeads = (societyId: string, heads: Society["heads"]) => {
+    setSocieties((all) => all.map((soc) => (soc.id === societyId ? { ...soc, heads } : soc)))
+    setSelectedSociety((sel) => (sel?.id === societyId ? { ...sel, heads } : sel))
+  }
+
   const handleAddSociety = async () => {
     if (!newSocietyName.trim()) return
 
     setIsCreatingSociety(true)
     try {
-      const societyId = newSocietyName.toLowerCase().replace(/\s+/g, "-")
-
-      // Check if society with this ID already exists
-      const existingSociety = await getDoc(doc(firestore, "societies", societyId))
-      if (existingSociety.exists()) {
-        showToast(`A society with the name "${newSocietyName}" already exists. Please choose a different name.`, 'error')
-        setIsCreatingSociety(false)
-        return
-      }
-
-      const newSociety = {
-        name: newSocietyName,
-        dateCreated: new Date().toISOString(),
-        heads: {
-          CEO: null,
-          CFO: null,
-          COO: null,
-        },
-        maxHeads: 3,
-        description: "",
-        contactEmail: "",
-        socialLinks: {
-          facebook: "",
-          instagram: "",
-          linkedin: "",
-        },
-        events: [],
-        createdBy: currentUserEmail,
-      }
-
-      await setDoc(doc(firestore, "societies", societyId), newSociety)
-
-      setSocieties([
-        ...societies,
-        {
-          id: societyId,
-          name: newSocietyName,
-          dateCreated: new Date().toISOString(),
-          heads: {
-            CEO: null,
-            CFO: null,
-            COO: null,
-          },
-          maxHeads: 3,
-        },
-      ])
-
+      const society = await createSociety(newSocietyName, currentUserEmail)
+      setSocieties((all) => [...all, society])
       setNewSocietyName("")
       setShowAddSocietyModal(false)
+      showToast(`Created ${society.name}.`, "success")
     } catch (error) {
-      console.error("Error creating society:", error)
-      showToast("Failed to create society. Please try again.", 'error')
+      showError(error, "Failed to create society. Please try again.")
     } finally {
       setIsCreatingSociety(false)
     }
   }
 
-  const handleRemoveHead = async (societyId: string, role: "CEO" | "CFO" | "COO") => {
+  const handleRemoveHead = async (societyId: string, role: HeadRole) => {
+    const society = societies.find((s) => s.id === societyId)
+    if (!society) return
     try {
-      const society = societies.find((s) => s.id === societyId)
-      if (!society) return
-
-      const headUserId = society.heads[role]
-      if (!headUserId) return
-
-      const updatedHeads = {
-        ...society.heads,
-        [role]: null,
-      }
-
-      // Update Firestore
-      await updateDoc(doc(firestore, "societies", societyId), {
-        heads: updatedHeads,
-      })
-
-      // Update local state
-      setSocieties(societies.map((soc) => (soc.id === societyId ? { ...soc, heads: updatedHeads } : soc)))
-
-      // Update selected society if modal is open
-      if (selectedSociety?.id === societyId) {
-        setSelectedSociety({ ...selectedSociety, heads: updatedHeads })
-      }
-
-      // Reset user privilege to 0 (normal user)
-      await updateDoc(doc(firestore, "users", headUserId), {
-        privilege: 0,
-        societyRole: null,
-        societyId: null,
-      })
+      replaceHeads(societyId, await removeSocietyHead(society, role))
     } catch (error) {
-      console.error("Error removing head:", error)
-      showToast("Failed to remove head. Please try again.", 'error')
+      showError(error, "Failed to remove head. Please try again.")
     }
   }
 
   const handleInviteHead = async () => {
     if (!selectedSociety || !newHeadEmail.trim()) return
 
-    // Validate email domain
-    if (!newHeadEmail.endsWith("@khi.iba.edu.pk")) {
-      showToast("Only IBA Karachi email addresses (@khi.iba.edu.pk) are allowed.", 'error')
-      return
-    }
-
-    // Check if role is already taken
-    if (selectedSociety.heads[newHeadRole]) {
-      showToast(`${newHeadRole} role is already assigned. Please choose a different role.`, 'error')
-      return
-    }
-
     setIsInvitingHead(true)
     try {
-      // Find user by email
-      const usersSnapshot = await getDocs(collection(firestore, "users"))
-      const userDoc = usersSnapshot.docs.find((doc) => doc.data().email === newHeadEmail)
-
-      if (!userDoc) {
-        showToast("User not found. They must sign up first with their @khi.iba.edu.pk email address.", 'error')
-        setIsInvitingHead(false)
-        return
-      }
-
-      const userData = userDoc.data()
-
-      // Check if user email is verified
-      if (!userData.emailVerified) {
-        showToast("This user has not verified their email address yet. They must verify their email before being assigned as a society head.", 'error')
-        setIsInvitingHead(false)
-        return
-      }
-
-      // Check if user is already a head of another society
-      if (userData.privilege === 1 && userData.societyId) {
-        const currentSociety = societies.find((s) => s.id === userData.societyId)
-        const currentSocietyName = currentSociety?.name || "another society"
-        showToast(`This user is already a ${userData.societyRole || "head"} of ${currentSocietyName}. A user can only be a head of one society at a time.`, 'error')
-        setIsInvitingHead(false)
-        return
-      }
-
-      // Check if user is already a head in this society
-      const isAlreadyHead = Object.values(selectedSociety.heads).includes(userDoc.id)
-      if (isAlreadyHead) {
-        showToast("This user is already a head in this society.", 'error')
-        setIsInvitingHead(false)
-        return
-      }
-
-      // Update user privilege to 1 (society head)
-      await updateDoc(doc(firestore, "users", userDoc.id), {
-        privilege: 1,
-        societyRole: newHeadRole,
-        societyId: selectedSociety.id,
-      })
-
-      const updatedHeads = {
-        ...selectedSociety.heads,
-        [newHeadRole]: userDoc.id,
-      }
-
-      // Update society in Firestore
-      await updateDoc(doc(firestore, "societies", selectedSociety.id), {
-        heads: updatedHeads,
-      })
-
-      // Update local state
-      setSocieties(
-        societies.map((soc) => (soc.id === selectedSociety.id ? { ...soc, heads: updatedHeads } : soc)),
-      )
-      setSelectedSociety({ ...selectedSociety, heads: updatedHeads })
-
-      // Update head details cache
-      setHeadDetails({
-        ...headDetails,
-        [userDoc.id]: {
-          name: userData.fullName || newHeadEmail.split("@")[0],
-          email: newHeadEmail,
-        },
-      })
-
+      const head = await assignSocietyHead(selectedSociety, newHeadEmail, newHeadRole)
+      replaceHeads(selectedSociety.id, head.heads)
+      setHeadDetails((details) => ({ ...details, [head.userId]: { name: head.name, email: head.email } }))
       setNewHeadEmail("")
       setNewHeadRole("CEO")
-
-      showToast(
-        `Successfully assigned ${userData.fullName || newHeadEmail} as ${newHeadRole} of ${selectedSociety.name}!`,
-        'success'
-      )
+      showToast(`Assigned ${head.name} as ${newHeadRole} of ${selectedSociety.name}.`, "success")
     } catch (error) {
-      console.error("Error inviting head:", error)
-      showToast("Failed to assign society head. Please try again.", 'error')
+      showError(error, "Failed to assign society head. Please try again.")
     } finally {
       setIsInvitingHead(false)
     }
@@ -523,7 +382,7 @@ export default function AdminDashboard() {
                 <p className="text-muted-foreground text-sm mb-4">No heads assigned yet.</p>
               ) : (
                 <div className="space-y-2 mb-4">
-                  {(Object.entries(selectedSociety.heads) as ["CEO" | "CFO" | "COO", string | null][]).map(
+                  {(Object.entries(selectedSociety.heads) as [HeadRole, string | null][]).map(
                     ([role, headId]) =>
                       headId && (
                         <div
@@ -548,6 +407,7 @@ export default function AdminDashboard() {
                           </div>
                           <button
                             onClick={() => handleRemoveHead(selectedSociety.id, role)}
+                            aria-label={`Remove ${role}`}
                             className="p-1 hover:bg-primary/20 rounded text-destructive transition-colors"
                           >
                             <Trash2 size={16} />
@@ -569,7 +429,7 @@ export default function AdminDashboard() {
                   <label className="text-xs text-muted-foreground mb-2 block">Select Role</label>
                   <Select
                     value={newHeadRole}
-                    onChange={(value) => setNewHeadRole(value as "CEO" | "CFO" | "COO")}
+                    onChange={(value) => setNewHeadRole(value as HeadRole)}
                     options={[
                       {
                         value: "CEO",

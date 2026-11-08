@@ -3,9 +3,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { getAuth, onAuthStateChanged, sendEmailVerification } from 'firebase/auth'
-import { doc, updateDoc, getDoc } from 'firebase/firestore'
+import { doc, getDoc } from 'firebase/firestore'
 import { app, firestore } from '../../firebase'
 import { Mail, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react'
+import { landingPathFor, syncEmailVerified } from '@/lib/auth/account'
 
 export default function VerifyEmail() {
   const auth = getAuth(app)
@@ -30,22 +31,11 @@ export default function VerifyEmail() {
           try {
             const userDocRef = doc(firestore, 'users', user.uid)
             const userDoc = await getDoc(userDocRef)
-            const userData = userDoc.data()
-            const privilege = userData?.privilege ?? 0
-
-            setTimeout(() => {
-              if (privilege >= 2) {
-                router.push('/admin')
-              } else {
-                router.push('/waitlist')
-              }
-            }, 2000)
+            const target = landingPathFor(userDoc.data())
+            setTimeout(() => router.push(target), 2000)
           } catch (error) {
             console.error('Error fetching user data:', error)
-            // Default to waitlist if there's an error
-            setTimeout(() => {
-              router.push('/waitlist')
-            }, 2000)
+            setTimeout(() => router.push('/events'), 2000)
           }
         }
       }
@@ -85,29 +75,12 @@ export default function VerifyEmail() {
     try {
       const user = auth.currentUser
       if (user) {
-        await user.reload()
-        if (user.emailVerified) {
-          // Update emailVerified status in Firestore
-          const userDocRef = doc(firestore, 'users', user.uid)
-          await updateDoc(userDocRef, {
-            emailVerified: true
-          })
-          
-          // Get user privilege to determine redirect
-          const userDoc = await getDoc(userDocRef)
-          const userData = userDoc.data()
-          const privilege = userData?.privilege ?? 0
-
+        const profile = await syncEmailVerified(user)
+        if (profile) {
           setIsVerified(true)
           setSuccess('Email verified successfully! Redirecting...')
-          
-          setTimeout(() => {
-            if (privilege >= 2) {
-              router.push('/admin')
-            } else {
-              router.push('/waitlist')
-            }
-          }, 2000)
+          const target = landingPathFor(profile)
+          setTimeout(() => router.push(target), 2000)
         } else {
           setError('Email not verified yet. Please check your inbox and click the verification link.')
         }

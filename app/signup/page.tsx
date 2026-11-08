@@ -3,13 +3,10 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth'
-import { doc, setDoc } from 'firebase/firestore'
-import { app, firestore } from '../../firebase'
+import { signUp, validateSignUp } from '@/lib/auth/account'
 import { Eye, EyeOff } from 'lucide-react'
 
 export default function SignUp() {
-  const auth = getAuth(app)
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -32,34 +29,15 @@ export default function SignUp() {
     e.preventDefault()
     setError('')
     
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match')
+    const problem = validateSignUp(formData)
+    if (problem) {
+      setError(problem)
       return
     }
     
     setIsLoading(true)
     try {
-      // Create user account
-      const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password)
-      
-      // Update auth profile with display name
-      await updateProfile(userCredential.user, {
-        displayName: formData.fullName
-      })
-      
-      // Store additional user data in Firestore
-      await setDoc(doc(firestore, 'users', userCredential.user.uid), {
-        fullName: formData.fullName,
-        email: formData.email,
-        mobileNumber: formData.mobileNumber,
-        privilege: 0, // 0: normal user, 1: society head, 2: admin
-        createdAt: new Date().toISOString(),
-        emailVerified: false,
-      })
-      
-      // Send verification email
-      await sendEmailVerification(userCredential.user)
-      
+      await signUp(formData)
       // Redirect to email verification page
       router.push('/verify-email')
     } catch (err) {

@@ -1,634 +1,241 @@
 /**
- * @testSuite AdminDashboard
- * 
- * Test suite for Admin Dashboard page
- * 
- * @remarks
- * Comprehensive tests for the admin dashboard covering:
- * - Authentication and authorization (admin privilege level 2 required)
- * - Society management (create, list, unique names, ID generation)
- * - Society head assignment (email validation, verification requirements)
- * - Role management (prevent duplicate roles, multiple society heads)
- * - Redirect flows (signin, waitlist, admin)
- * - Form validation and error handling
- * 
- * @testCoverage
- * - **Authentication Tests**: Redirects for unauthenticated users and non-admins
- * - **Dashboard Loading**: Displays dashboard for admin users (privilege >= 2)
- * - **Society Creation**: Unique names, ID generation from name, duplicate prevention
- * - **Email Validation**: Only @khi.iba.edu.pk domain allowed for society heads
- * - **Verification Requirements**: Society heads must have verified email
- * - **Role Constraints**: Prevents duplicate roles and multiple society head assignments
- * - **Error Handling**: Form validation, Firestore errors, network failures
- * 
- * @edgeCases
- * - Unauthenticated user redirects to signin
- * - Non-admin (privilege < 2) redirects to waitlist
- * - Duplicate society names prevented
- * - Society ID generated from name (lowercase, hyphens)
- * - Invalid email domain rejected
- * - Unverified email prevents society head assignment
- * - User cannot be head of multiple societies
- * - Duplicate role assignments in same society prevented
- * 
- * @expectedValues
- * **Authentication:**
- * - Unauthenticated: redirect to /signin
- * - Privilege < 2: redirect to /waitlist
- * - Privilege >= 2: dashboard loads
- * 
- * **Society Creation:**
- * - Unique names required
- * - Society ID: lowercase name with hyphens (e.g., "Tech Society" → "tech-society")
- * - Firestore document created with name and ID
- * 
- * **Society Head Assignment:**
- * - Email domain: @khi.iba.edu.pk only
- * - Email must be verified
- * - User can only be head of one society
- * - No duplicate roles in same society
- * 
- * **UI Elements:**
- * - Dashboard header visible for admin
- * - Society creation form rendered
- * - Society list displayed
- * - Role assignment interface available
+ * Admin dashboard page.
+ *
+ * These tests check what the page does: who may see it, and what happens on screen when the
+ * admin creates a society, assigns a head or removes one. The rules behind those actions
+ * (duplicate names, email domain, verified email, one society per head) live in
+ * lib/admin/society-admin.ts and are tested against the Firestore emulator in
+ * tests/integration/society-admin.test.ts, so here the lib is mocked.
  */
 
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { useRouter } from 'next/navigation'
-import { getAuth, onAuthStateChanged } from 'firebase/auth'
-import { getDoc, setDoc, getDocs } from 'firebase/firestore'
+import { onAuthStateChanged } from 'firebase/auth'
+import { getDoc, getDocs } from 'firebase/firestore'
 import { showToast } from '@/components/ui/toast'
+import { AdminError, assignSocietyHead, createSociety, removeSocietyHead } from '@/lib/admin/society-admin'
 import AdminDashboard from './page'
 
-// Mock Next.js router
-jest.mock('next/navigation', () => ({
-  useRouter: jest.fn(),
-}))
-
-// Mock Firebase auth
-jest.mock('firebase/auth', () => ({
-  getAuth: jest.fn(),
-  onAuthStateChanged: jest.fn(),
-}))
-
-// Mock Firebase Firestore
+jest.mock('next/navigation', () => ({ useRouter: jest.fn() }))
+jest.mock('firebase/auth', () => ({ getAuth: jest.fn(() => ({})), onAuthStateChanged: jest.fn() }))
 jest.mock('firebase/firestore', () => ({
-  doc: jest.fn(),
+  doc: jest.fn((_db: unknown, col: string, id: string) => ({ col, id })),
   getDoc: jest.fn(),
-  setDoc: jest.fn(),
   collection: jest.fn(),
   getDocs: jest.fn(),
-  updateDoc: jest.fn(),
 }))
-
-// Mock Firebase app
-jest.mock('../../firebase', () => ({
-  app: {},
-  firestore: {},
-}))
-
-// Mock Lucide icons
-jest.mock('lucide-react', () => ({
-  LogOut: () => <div data-testid="logout-icon">Logout</div>,
-  Plus: () => <div data-testid="plus-icon">Plus</div>,
-  Trash2: () => <div data-testid="trash-icon">Trash</div>,
-  User: () => <div data-testid="user-icon">User</div>,
-  Mail: () => <div data-testid="mail-icon">Mail</div>,
-}))
-
-// Mock Button component
-jest.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, className, disabled }: React.ComponentProps<'button'>) => (
-    <button onClick={onClick} className={className} disabled={disabled}>
-      {children}
-    </button>
-  ),
-}))
-
-// Mock Select component
-jest.mock('@/components/ui/select', () => ({
-  Select: ({ value, onChange, options, placeholder, className }: {
-    value: string;
-    onChange: (value: string) => void;
-    options: Array<{ value: string; label: string; disabled?: boolean }>;
-    placeholder?: string;
-    className?: string;
-  }) => (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={className}
-      data-testid="select-component"
-    >
-      {placeholder && !value && <option value="">{placeholder}</option>}
-      {options.map((option) => (
-        <option key={option.value} value={option.value} disabled={option.disabled}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  ),
-}))
-
-// Mock Toast
+jest.mock('../../firebase', () => ({ app: {}, firestore: {} }))
 jest.mock('@/components/ui/toast', () => ({
   ToastContainer: () => <div data-testid="toast-container" />,
   showToast: jest.fn(),
 }))
+jest.mock('@/components/profile-menu', () => ({ ProfileMenu: () => <div /> }))
+// The real Select is a custom dropdown; a native <select> keeps the role choice easy to drive.
+jest.mock('@/components/ui/select', () => ({
+  Select: ({ value, onChange, options }: {
+    value: string
+    onChange: (value: string) => void
+    options: Array<{ value: string; label: string; disabled?: boolean }>
+  }) => (
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Role">
+      {options.map((o) => (
+        <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>
+      ))}
+    </select>
+  ),
+}))
+jest.mock('@/lib/admin/society-admin', () => ({
+  ...jest.requireActual('@/lib/admin/society-admin'),
+  createSociety: jest.fn(),
+  assignSocietyHead: jest.fn(),
+  removeSocietyHead: jest.fn(),
+}))
 
-describe('Admin Dashboard', () => {
-  const mockPush = jest.fn()
-  const mockRouter = { push: mockPush }
-  const mockAuth = { currentUser: null, signOut: jest.fn() } as { currentUser: null; signOut: jest.Mock }
+const push = jest.fn()
+const ADMIN = { uid: 'admin-1', email: 'admin@khi.iba.edu.pk' }
+const EMPTY_HEADS = { CEO: null, CFO: null, COO: null }
 
-  beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useRouter as jest.Mock).mockReturnValue(mockRouter)
-    ;(getAuth as jest.Mock).mockReturnValue(mockAuth)
+type Profile = { privilege: number; societyId?: string; fullName?: string; email?: string }
+type SeedSociety = { id: string; name: string; heads?: Record<string, string | null> }
+
+/**
+ * Renders the page signed in as `user` (null = signed out) whose profile is `profile`.
+ * `societies` are what Firestore returns; `people` are other profiles, used for head names.
+ */
+async function renderAs(
+  user: { uid: string; email: string } | null,
+  profile: Profile,
+  societies: SeedSociety[] = [],
+  people: Record<string, Profile> = {},
+) {
+  ;(getDoc as jest.Mock).mockImplementation(async (ref: { id: string }) => {
+    const data = ref.id === user?.uid ? profile : people[ref.id]
+    return { exists: () => !!data, data: () => data }
+  })
+  ;(getDocs as jest.Mock).mockResolvedValue({
+    size: societies.length,
+    forEach: (cb: (d: unknown) => void) =>
+      societies.forEach((s) =>
+        cb({
+          id: s.id,
+          data: () => ({ name: s.name, dateCreated: '2025-01-01', heads: s.heads ?? EMPTY_HEADS, maxHeads: 3 }),
+        }),
+      ),
+  })
+  let onUser: (u: unknown) => Promise<void> = async () => {}
+  ;(onAuthStateChanged as jest.Mock).mockImplementation((_auth: unknown, cb: typeof onUser) => {
+    onUser = cb
+    return jest.fn()
+  })
+  render(<AdminDashboard />)
+  await act(async () => {
+    await onUser(user)
+  })
+}
+
+async function openManageHeads() {
+  fireEvent.click(screen.getByText('Manage Heads'))
+  await screen.findByPlaceholderText('student@khi.iba.edu.pk')
+}
+
+async function click(element: HTMLElement) {
+  await act(async () => {
+    fireEvent.click(element)
+  })
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  ;(useRouter as jest.Mock).mockReturnValue({ push })
+})
+
+describe('who can open the dashboard', () => {
+  it('sends signed-out visitors to sign in', async () => {
+    await renderAs(null, { privilege: 0 })
+    expect(push).toHaveBeenCalledWith('/signin')
   })
 
-  describe('Authentication and Authorization', () => {
-    it('should redirect to signin if user is not logged in', async () => {
-      let authCallback: ((user: unknown) => void) | null = null
-      ;(onAuthStateChanged as jest.Mock).mockImplementation((auth, callback) => {
-        authCallback = callback
-        return jest.fn()
-      })
-
-      render(<AdminDashboard />)
-
-      act(() => {
-        authCallback!(null)
-      })
-
-      await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/signin')
-      })
-    })
-
-    it('should redirect to waitlist if user has privilege < 2', async () => {
-      const mockUser = {
-        uid: 'user-123',
-        email: 'user@khi.iba.edu.pk',
-      }
-
-      ;(getDoc as jest.Mock).mockResolvedValue({
-        exists: () => true,
-        data: () => ({ privilege: 0, fullName: 'Normal User' }),
-      })
-
-      let authCallback: ((user: unknown) => void) | null = null
-      ;(onAuthStateChanged as jest.Mock).mockImplementation((auth, callback) => {
-        authCallback = callback
-        return jest.fn()
-      })
-
-      render(<AdminDashboard />)
-
-      act(() => {
-        authCallback!(mockUser)
-      })
-
-      await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/waitlist')
-      })
-    })
-
-    it('should load dashboard for admin user (privilege >= 2)', async () => {
-      const mockUser = {
-        uid: 'admin-123',
-        email: 'admin@khi.iba.edu.pk',
-      }
-
-      ;(getDoc as jest.Mock).mockResolvedValue({
-        exists: () => true,
-        data: () => ({ privilege: 2, fullName: 'Admin User' }),
-      })
-
-      ;(getDocs as jest.Mock).mockResolvedValue({
-        size: 10,
-        forEach: jest.fn(),
-      })
-
-      let authCallback: ((user: unknown) => void) | null = null
-      ;(onAuthStateChanged as jest.Mock).mockImplementation((auth, callback) => {
-        authCallback = callback
-        return jest.fn()
-      })
-
-      render(<AdminDashboard />)
-
-      act(() => {
-        authCallback!(mockUser)
-      })
-
-      await waitFor(() => {
-        expect(screen.getByText('IEMS Admin Dashboard')).toBeInTheDocument()
-      })
-    })
+  it('sends students to the events page', async () => {
+    await renderAs({ uid: 'u1', email: 's@khi.iba.edu.pk' }, { privilege: 0 })
+    expect(push).toHaveBeenCalledWith('/events')
+    expect(screen.queryByText('IEMS Admin Dashboard')).not.toBeInTheDocument()
   })
 
-  describe('Society Creation', () => {
-    beforeEach(async () => {
-      const mockUser = {
-        uid: 'admin-123',
-        email: 'admin@khi.iba.edu.pk',
-      }
-
-      ;(getDoc as jest.Mock).mockResolvedValue({
-        exists: () => true,
-        data: () => ({ privilege: 2, fullName: 'Admin User' }),
-      })
-
-      ;(getDocs as jest.Mock).mockResolvedValue({
-        size: 10,
-        forEach: jest.fn(),
-      })
-
-      let authCallback: ((user: unknown) => void) | null = null
-      ;(onAuthStateChanged as jest.Mock).mockImplementation((auth, callback) => {
-        authCallback = callback
-        return jest.fn()
-      })
-
-      render(<AdminDashboard />)
-
-      act(() => {
-        authCallback!(mockUser)
-      })
-
-      await waitFor(() => {
-        expect(screen.getByText('IEMS Admin Dashboard')).toBeInTheDocument()
-      })
-    })
-
-    it('should prevent creating two societies with the same name', async () => {
-      // Mock that society already exists
-      ;(getDoc as jest.Mock).mockResolvedValueOnce({
-        exists: () => true,
-        data: () => ({ name: 'Data Science Society' }),
-      })
-
-      const addButton = screen.getByText('Add New Society')
-      fireEvent.click(addButton)
-
-      await waitFor(() => {
-        expect(screen.getByPlaceholderText('Society Name')).toBeInTheDocument()
-      })
-
-      const input = screen.getByPlaceholderText('Society Name')
-      fireEvent.change(input, { target: { value: 'Data Science Society' } })
-
-      const createButton = screen.getByText('Create')
-      fireEvent.click(createButton)
-
-      await waitFor(() => {
-        expect(setDoc).not.toHaveBeenCalled()
-      })
-    })
-
-    it('should create society with unique name', async () => {
-      // Mock that society does not exist
-      ;(getDoc as jest.Mock).mockResolvedValueOnce({
-        exists: () => false,
-      })
-
-      const addButton = screen.getByText('Add New Society')
-      fireEvent.click(addButton)
-
-      await waitFor(() => {
-        expect(screen.getByPlaceholderText('Society Name')).toBeInTheDocument()
-      })
-
-      const input = screen.getByPlaceholderText('Society Name')
-      fireEvent.change(input, { target: { value: 'Robotics Society' } })
-
-      const createButton = screen.getByText('Create')
-      fireEvent.click(createButton)
-
-      await waitFor(() => {
-        expect(setDoc).toHaveBeenCalled()
-      })
-    })
-
-    it('should generate unique society ID from name', async () => {
-      // Mock the duplicate check to return false (society doesn't exist)
-      ;(getDoc as jest.Mock).mockResolvedValue({
-        exists: () => false,
-      })
-
-      const addButton = screen.getByText('Add New Society')
-      fireEvent.click(addButton)
-
-      await waitFor(() => {
-        expect(screen.getByPlaceholderText('Society Name')).toBeInTheDocument()
-      })
-
-      const input = screen.getByPlaceholderText('Society Name')
-      fireEvent.change(input, { target: { value: 'Artificial Intelligence Society' } })
-
-      const createButton = screen.getByText('Create')
-      fireEvent.click(createButton)
-
-      // Wait for setDoc to be called
-      await waitFor(() => {
-        expect(setDoc).toHaveBeenCalled()
-      })
-
-      // Check that the second parameter (data object) has the correct name
-      const setDocCalls = (setDoc as jest.Mock).mock.calls
-      const lastCall = setDocCalls[setDocCalls.length - 1]
-      expect(lastCall[1]).toMatchObject({
-        name: 'Artificial Intelligence Society',
-      })
-    })
+  it('sends society heads to their own society', async () => {
+    await renderAs({ uid: 'u2', email: 'h@khi.iba.edu.pk' }, { privilege: 1, societyId: 'robotics' })
+    expect(push).toHaveBeenCalledWith('/societies/robotics')
   })
 
-  describe('Society Head Assignment', () => {
-    it('should only allow @khi.iba.edu.pk email domain', async () => {
-      const mockUser = {
-        uid: 'admin-123',
-        email: 'admin@khi.iba.edu.pk',
-      }
+  it('shows admins every society', async () => {
+    await renderAs(ADMIN, { privilege: 2 }, [
+      { id: 'robotics', name: 'Robotics Society' },
+      { id: 'debating', name: 'Debating Society' },
+    ])
+    expect(screen.getByText('IEMS Admin Dashboard')).toBeInTheDocument()
+    expect(screen.getByText('Robotics Society')).toBeInTheDocument()
+    expect(screen.getByText('Debating Society')).toBeInTheDocument()
+  })
+})
 
-      const mockSociety = {
-        id: 'test-society',
-        name: 'Test Society',
-        dateCreated: '2024-01-01',
-        heads: { CEO: null, CFO: null, COO: null },
-        maxHeads: 3,
-      }
+describe('creating a society', () => {
+  async function submit(name: string) {
+    fireEvent.click(screen.getByText('Add New Society'))
+    fireEvent.change(await screen.findByPlaceholderText('Society Name'), { target: { value: name } })
+    await click(screen.getByText('Create'))
+  }
 
-      ;(getDoc as jest.Mock).mockResolvedValue({
-        exists: () => true,
-        data: () => ({ privilege: 2, fullName: 'Admin User' }),
-      })
-
-      ;(getDocs as jest.Mock).mockResolvedValue({
-        size: 10,
-        forEach: (callback: (doc: { id: string; data: () => unknown }) => void) => {
-          callback({
-            id: 'test-society',
-            data: () => mockSociety,
-          })
-        },
-      })
-
-      let authCallback: ((user: unknown) => void) | null = null
-      ;(onAuthStateChanged as jest.Mock).mockImplementation((auth, callback) => {
-        authCallback = callback
-        return jest.fn()
-      })
-
-      render(<AdminDashboard />)
-
-      act(() => {
-        authCallback!(mockUser)
-      })
-
-      await waitFor(() => {
-        expect(screen.getByText('Test Society')).toBeInTheDocument()
-      })
-
-      // This test verifies the email validation logic exists
-      // Full integration would require more complex mocking
+  it('adds the new society to the list and records who created it', async () => {
+    await renderAs(ADMIN, { privilege: 2 })
+    ;(createSociety as jest.Mock).mockResolvedValue({
+      id: 'robotics-society', name: 'Robotics Society', dateCreated: '2025-01-01', heads: EMPTY_HEADS, maxHeads: 3,
     })
 
-    it('should require user to have verified email before being assigned as head', async () => {
-      const mockUser = {
-        uid: 'admin-123',
-        email: 'admin@khi.iba.edu.pk',
-      }
+    await submit('Robotics Society')
 
-      const mockSociety = {
-        id: 'test-society',
-        name: 'Test Society',
-        dateCreated: '2024-01-01',
-        heads: { CEO: null, CFO: null, COO: null },
-        maxHeads: 3,
-      }
+    expect(createSociety).toHaveBeenCalledWith('Robotics Society', ADMIN.email)
+    expect(screen.getByText('Robotics Society')).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Society Name')).not.toBeInTheDocument()
+  })
 
-      ;(getDoc as jest.Mock).mockResolvedValue({
-        exists: () => true,
-        data: () => ({ privilege: 2, fullName: 'Admin User' }),
-      })
+  it('keeps the form open and shows why when the name is taken', async () => {
+    await renderAs(ADMIN, { privilege: 2 })
+    ;(createSociety as jest.Mock).mockRejectedValue(new AdminError('society-exists', 'Name already used.'))
 
-      ;(getDocs as jest.Mock).mockResolvedValue({
-        size: 10,
-        forEach: (callback: (doc: { id: string; data: () => unknown }) => void) => {
-          callback({
-            id: 'test-society',
-            data: () => mockSociety,
-          })
-        },
-      })
+    await submit('Robotics Society')
 
-      let authCallback: ((user: unknown) => void) | null = null
-      ;(onAuthStateChanged as jest.Mock).mockImplementation((auth, callback) => {
-        authCallback = callback
-        return jest.fn()
-      })
+    expect(showToast).toHaveBeenCalledWith('Name already used.', 'error')
+    expect(screen.getByPlaceholderText('Society Name')).toHaveValue('Robotics Society')
+  })
 
-      render(<AdminDashboard />)
+  it('shows a generic message when something unexpected fails', async () => {
+    await renderAs(ADMIN, { privilege: 2 })
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    ;(createSociety as jest.Mock).mockRejectedValue(new Error('network down'))
 
-      act(() => {
-        authCallback!(mockUser)
-      })
+    await submit('Robotics Society')
 
-      await waitFor(() => {
-        expect(screen.getByText('Test Society')).toBeInTheDocument()
-      })
+    expect(showToast).toHaveBeenCalledWith('Failed to create society. Please try again.', 'error')
+  })
+})
 
-      // Click manage heads button
-      const manageButton = screen.getByText('Manage Heads')
-      fireEvent.click(manageButton)
+describe('managing heads', () => {
+  const society = { id: 'robotics', name: 'Robotics Society' }
 
-      await waitFor(() => {
-        expect(screen.getByPlaceholderText('student@khi.iba.edu.pk')).toBeInTheDocument()
-      })
-
-      // Mock getDocs to return unverified user
-      ;(getDocs as jest.Mock).mockResolvedValueOnce({
-        docs: [
-          {
-            id: 'user-456',
-            data: () => ({
-              email: 'unverified@khi.iba.edu.pk',
-              fullName: 'Unverified User',
-              emailVerified: false,
-              privilege: 0,
-            }),
-          },
-        ],
-      })
-
-      const emailInput = screen.getByPlaceholderText('student@khi.iba.edu.pk')
-      fireEvent.change(emailInput, { target: { value: 'unverified@khi.iba.edu.pk' } })
-
-      const assignButton = screen.getByText('Invite')
-      fireEvent.click(assignButton)
-
-      await waitFor(() => {
-        expect(showToast).toHaveBeenCalledWith(
-          'This user has not verified their email address yet. They must verify their email before being assigned as a society head.',
-          'error'
-        )
-      })
+  it('assigns a head and shows them under Current Heads', async () => {
+    await renderAs(ADMIN, { privilege: 2 }, [society])
+    await openManageHeads()
+    ;(assignSocietyHead as jest.Mock).mockResolvedValue({
+      heads: { CEO: 'u9', CFO: null, COO: null }, userId: 'u9', name: 'Sara Khan', email: 'sara@khi.iba.edu.pk',
     })
 
-    it('should prevent user from being head of multiple societies', async () => {
-      const mockUser = {
-        uid: 'admin-123',
-        email: 'admin@khi.iba.edu.pk',
-      }
-
-      const mockSociety = {
-        id: 'test-society',
-        name: 'Test Society',
-        dateCreated: '2024-01-01',
-        heads: { CEO: null, CFO: null, COO: null },
-        maxHeads: 3,
-      }
-
-      ;(getDoc as jest.Mock).mockResolvedValue({
-        exists: () => true,
-        data: () => ({ privilege: 2, fullName: 'Admin User' }),
-      })
-
-      ;(getDocs as jest.Mock).mockResolvedValue({
-        size: 10,
-        forEach: (callback: (doc: { id: string; data: () => unknown }) => void) => {
-          callback({
-            id: 'test-society',
-            data: () => mockSociety,
-          })
-        },
-      })
-
-      let authCallback: ((user: unknown) => void) | null = null
-      ;(onAuthStateChanged as jest.Mock).mockImplementation((auth, callback) => {
-        authCallback = callback
-        return jest.fn()
-      })
-
-      render(<AdminDashboard />)
-
-      act(() => {
-        authCallback!(mockUser)
-      })
-
-      await waitFor(() => {
-        expect(screen.getByText('Test Society')).toBeInTheDocument()
-      })
-
-      // Click manage heads button
-      const manageButton = screen.getByText('Manage Heads')
-      fireEvent.click(manageButton)
-
-      await waitFor(() => {
-        expect(screen.getByPlaceholderText('student@khi.iba.edu.pk')).toBeInTheDocument()
-      })
-
-      // Mock getDocs to return user who is already a head of another society
-      ;(getDocs as jest.Mock).mockResolvedValueOnce({
-        docs: [
-          {
-            id: 'user-789',
-            data: () => ({
-              email: 'existing-head@khi.iba.edu.pk',
-              fullName: 'Existing Head',
-              emailVerified: true,
-              privilege: 1,
-              societyId: 'another-society',
-              societyRole: 'CEO',
-            }),
-          },
-        ],
-      })
-
-      const emailInput = screen.getByPlaceholderText('student@khi.iba.edu.pk')
-      fireEvent.change(emailInput, { target: { value: 'existing-head@khi.iba.edu.pk' } })
-
-      const assignButton = screen.getByText('Invite')
-      fireEvent.click(assignButton)
-
-      await waitFor(() => {
-        expect(showToast).toHaveBeenCalledWith(
-          expect.stringContaining('This user is already a'),
-          'error'
-        )
-      })
+    fireEvent.change(screen.getByPlaceholderText('student@khi.iba.edu.pk'), {
+      target: { value: 'sara@khi.iba.edu.pk' },
     })
+    await click(screen.getByText('Invite'))
 
-    it('should not allow duplicate role assignment in same society', async () => {
-      const mockUser = {
-        uid: 'admin-123',
-        email: 'admin@khi.iba.edu.pk',
-      }
+    expect(assignSocietyHead).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'robotics', heads: EMPTY_HEADS }),
+      'sara@khi.iba.edu.pk',
+      'CEO',
+    )
+    expect(screen.getByText('Sara Khan')).toBeInTheDocument()
+    expect(screen.getByText('sara@khi.iba.edu.pk')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('student@khi.iba.edu.pk')).toHaveValue('')
+  })
 
-      const mockSociety = {
-        id: 'test-society',
-        name: 'Test Society',
-        dateCreated: '2024-01-01',
-        heads: { CEO: 'existing-ceo-id', CFO: null, COO: null },
-        maxHeads: 3,
-      }
+  it('passes the chosen role and shows the reason when assignment is refused', async () => {
+    await renderAs(ADMIN, { privilege: 2 }, [society])
+    await openManageHeads()
+    ;(assignSocietyHead as jest.Mock).mockRejectedValue(new AdminError('not-verified', 'Not verified yet.'))
 
-      ;(getDoc as jest.Mock).mockResolvedValue({
-        exists: () => true,
-        data: () => ({ privilege: 2, fullName: 'Admin User' }),
-      })
-
-      ;(getDocs as jest.Mock).mockResolvedValue({
-        size: 10,
-        forEach: (callback: (doc: { id: string; data: () => unknown }) => void) => {
-          callback({
-            id: 'test-society',
-            data: () => mockSociety,
-          })
-        },
-      })
-
-      let authCallback: ((user: unknown) => void) | null = null
-      ;(onAuthStateChanged as jest.Mock).mockImplementation((auth, callback) => {
-        authCallback = callback
-        return jest.fn()
-      })
-
-      render(<AdminDashboard />)
-
-      act(() => {
-        authCallback!(mockUser)
-      })
-
-      await waitFor(() => {
-        expect(screen.getByText('Test Society')).toBeInTheDocument()
-      })
-
-      // Click manage heads button
-      const manageButton = screen.getByText('Manage Heads')
-      fireEvent.click(manageButton)
-
-      await waitFor(() => {
-        expect(screen.getByPlaceholderText('student@khi.iba.edu.pk')).toBeInTheDocument()
-      })
-
-      // Try to assign CEO role (which is already taken)
-      const emailInput = screen.getByPlaceholderText('student@khi.iba.edu.pk')
-      fireEvent.change(emailInput, { target: { value: 'newuser@khi.iba.edu.pk' } })
-
-      // CEO should already be selected by default
-      const assignButton = screen.getByText('Invite')
-      fireEvent.click(assignButton)
-
-      await waitFor(() => {
-        expect(showToast).toHaveBeenCalledWith(
-          'CEO role is already assigned. Please choose a different role.',
-          'error'
-        )
-      })
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'CFO' } })
+    fireEvent.change(screen.getByPlaceholderText('student@khi.iba.edu.pk'), {
+      target: { value: 'new@khi.iba.edu.pk' },
     })
+    await click(screen.getByText('Invite'))
+
+    expect(assignSocietyHead).toHaveBeenCalledWith(expect.anything(), 'new@khi.iba.edu.pk', 'CFO')
+    expect(showToast).toHaveBeenCalledWith('Not verified yet.', 'error')
+    // The email stays so the admin can fix it.
+    expect(screen.getByPlaceholderText('student@khi.iba.edu.pk')).toHaveValue('new@khi.iba.edu.pk')
+  })
+
+  it('removes a head from the list', async () => {
+    await renderAs(
+      ADMIN,
+      { privilege: 2 },
+      [{ ...society, heads: { CEO: 'u9', CFO: null, COO: null } }],
+      { u9: { privilege: 1, fullName: 'Sara Khan', email: 'sara@khi.iba.edu.pk' } },
+    )
+    await openManageHeads()
+    const currentHeads = screen.getByText('Current Heads').parentElement!
+    expect(await within(currentHeads).findByText('Sara Khan')).toBeInTheDocument()
+    ;(removeSocietyHead as jest.Mock).mockResolvedValue(EMPTY_HEADS)
+
+    await click(screen.getByLabelText('Remove CEO'))
+
+    expect(removeSocietyHead).toHaveBeenCalledWith(expect.objectContaining({ id: 'robotics' }), 'CEO')
+    expect(within(currentHeads).queryByText('Sara Khan')).not.toBeInTheDocument()
+    expect(within(currentHeads).getByText('No heads assigned yet.')).toBeInTheDocument()
   })
 })

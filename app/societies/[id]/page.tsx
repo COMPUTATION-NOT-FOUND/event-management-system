@@ -47,16 +47,21 @@ export default function SocietyPage() {
 
           // Fetch members (heads)
           const headUIDs = Object.values(societyInfo.heads).filter(uid => uid)
+          // Profiles are only readable when signed in, so visitors still see the rest of the page.
           if (headUIDs.length > 0) {
-            const membersQuery = query(collection(firestore, 'users'), where('__name__', 'in', headUIDs))
-            const membersSnapshot = await getDocs(membersQuery)
-            const membersData = membersSnapshot.docs.map(d => ({
-              id: d.id,
-              name: d.data().fullName,
-              role: d.data().societyRole,
-              email: d.data().email
-            }))
-            setMembers(membersData)
+            try {
+              const membersQuery = query(collection(firestore, 'users'), where('__name__', 'in', headUIDs))
+              const membersSnapshot = await getDocs(membersQuery)
+              const membersData = membersSnapshot.docs.map(d => ({
+                id: d.id,
+                name: d.data().fullName,
+                role: d.data().societyRole,
+                email: d.data().email
+              }))
+              setMembers(membersData)
+            } catch (membersError) {
+              console.warn("Could not load society heads:", membersError)
+            }
           }
 
           // Fetch events

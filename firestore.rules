@@ -1,0 +1,87 @@
+rules_version = '2';
+
+// Who may do what. Roles live on users/{uid}.privilege: 0 student, 1 society head, 2 admin.
+// tests/rules/firestore.rules.test.ts checks each rule against the Firestore emulator.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return signedIn() && exists(profilePath()); }
+    function me() { return get(profilePath()).data; }
+    function isAdmin() { return hasProfile() && me().privilege == 2; }
+    function isHead() { return hasProfile() && me().privilege == 1; }
+    function headOf(societyId) { return isHead() && me().societyId == societyId; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Profiles hold email and phone, so only signed-in users can read them.
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      // Sign-up creates a plain student profile. Nobody can make themselves a head or admin.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.privilege == 0
+        && request.resource.data.emailVerified == false
+        && !('societyId' in request.resource.data && request.resource.data.societyId != null);
+
+      // Owners edit their own profile but not their role. emailVerified can only copy what
+      // Firebase Auth says, because admins rely on it when assigning heads.
+      allow update: if isAdmin() || (
+        signedIn() && request.auth.uid == uid
+        && !changed().hasAny(['privilege', 'societyId', 'societyRole', 'email'])
+        && (!changed().hasAny(['emailVerified'])
+            || request.resource.data.emailVerified == request.auth.token.email_verified)
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /societies/{societyId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      // Heads edit their society's details and event list; only admins change who the heads are.
+      allow update: if isAdmin() || (
+        headOf(societyId) && !changed().hasAny(['heads', 'maxHeads', 'createdBy', 'dateCreated'])
+      );
+    }
+
+    match /events/{eventId} {
+      // The society page lists draft events too, so reads stay open as they were.
+      allow read: if true;
+      allow create: if isAdmin() || headOf(request.resource.data.societyId);
+      allow delete: if isAdmin() || headOf(resource.data.societyId);
+      allow update: if isAdmin()
+        || (headOf(resource.data.societyId) && request.resource.data.societyId == resource.data.societyId)
+        || isViewCount();
+    }
+
+    // Any signed-in visitor may add exactly one view, and touch nothing else.
+    function isViewCount() {
+      return signedIn()
+        && changed().hasOnly(['metrics', 'updatedAt'])
+        && request.resource.data.metrics.diff(resource.data.metrics).affectedKeys().hasOnly(['views'])
+        && request.resource.data.metrics.views == resource.data.metrics.views + 1;
+    }
+
+    match /subEvents/{subEventId} {
+      allow read: if true;
+      allow create: if isAdmin() || headOf(request.resource.data.societyId);
+      allow update, delete: if isAdmin() || headOf(resource.data.societyId);
+    }
+
+    // Speakers are not tied to one society, so any head or admin may manage them.
+    match /speakers/{speakerId} {
+      allow read: if true;
+      allow write: if isAdmin() || isHead();
+    }
+
+    // One record per (event, user), with id "{eventId}_{uid}". Only that user can write it.
+    match /eventEngagement/{engagementId} {
+      // Checked on the id, not the data, so reading a record that doesn't exist yet is allowed.
+      allow read: if signedIn() && engagementId.matches('.+_' + request.auth.uid);
+      allow create, update: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && engagementId == request.resource.data.eventId + '_' + request.auth.uid;
+    }
+  }
+}

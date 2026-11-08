@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useParams } from "next/navigation"
-import { doc, getDoc, collection, getDocs, query, where, updateDoc, addDoc, setDoc, Timestamp, arrayUnion } from "firebase/firestore"
+import { doc, getDoc, collection, getDocs, query, where, updateDoc, addDoc, Timestamp, arrayUnion } from "firebase/firestore"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import { firestore, auth, storage } from "@/firebase"
 import { onAuthStateChanged, User } from "firebase/auth"
@@ -17,6 +17,7 @@ import LoadingScreen from "@/components/loading-screen"
 import { EditableIcon } from "@/components/events/editable-icon"
 import { validateImageFile, validateDocumentFile } from "@/lib/events/validation"
 import { formatVenue } from "@/lib/events/formatters"
+import { recordEventView } from "@/lib/events/engagement"
 import Image from "next/image"
 
 
@@ -476,6 +477,9 @@ export default function EventDetailPage() {
   const [userPrivilege, setUserPrivilege] = useState<number>(0)
   const [userSocietyId, setUserSocietyId] = useState<string | null>(null)
   const [canEdit, setCanEdit] = useState(false)
+  // True once the signed-in user's role has loaded, so the view counter knows who is looking.
+  const [profileLoaded, setProfileLoaded] = useState(false)
+  const viewRecordedFor = useRef<string | null>(null)
 
   const [activeTab, setActiveTab] = useState("description")
   const [isFavorited, setIsFavorited] = useState(false)
@@ -553,6 +557,7 @@ export default function EventDetailPage() {
           }
         }
       }
+      setProfileLoaded(true)
     })
 
     return () => unsubscribe()
@@ -576,62 +581,21 @@ export default function EventDetailPage() {
     }
   }, [eventData, currentUser, userPrivilege, userSocietyId])
 
-  // Increment view count for logged-in non-society-member users
+  // Count one view per page visit by a signed-in user, unless they run this event's society.
   useEffect(() => {
-    const incrementViewCount = async () => {
-      if (!currentUser || !eventData || !eventId) return
+    if (!profileLoaded || !currentUser || !eventData || !eventId) return
+    const visit = `${eventId}_${currentUser.uid}`
+    if (viewRecordedFor.current === visit) return
+    viewRecordedFor.current = visit
 
-      // Don't increment if user can edit (society member viewing their own event)
-      if (canEdit) return
+    const runsThisEvent =
+      userPrivilege === UserPrivilege.SOCIETY_HEAD && !!userSocietyId && userSocietyId === eventData.societyId
+    if (runsThisEvent) return
 
-      try {
-        // Create or update eventEngagement document
-        const engagementId = `${eventId}_${currentUser.uid}`
-        const engagementRef = doc(firestore, "eventEngagement", engagementId)
-        const engagementDoc = await getDoc(engagementRef)
-
-        if (engagementDoc.exists()) {
-          // Update existing engagement record
-          const currentViewCount = engagementDoc.data().viewCount || 0
-          await updateDoc(engagementRef, {
-            viewCount: currentViewCount + 1,
-            hasViewed: true,
-            viewedAt: engagementDoc.data().viewedAt || Timestamp.now(),
-            updatedAt: Timestamp.now(),
-          })
-        } else {
-          // Create new engagement record with composite key as document ID
-          await setDoc(engagementRef, {
-            eventId: eventId,
-            userId: currentUser.uid,
-            hasViewed: true,
-            viewedAt: Timestamp.now(),
-            viewCount: 1,
-            hasLiked: false,
-            likedAt: null,
-            hasWishlisted: false,
-            wishlistedAt: null,
-            hasShared: false,
-            sharedAt: null,
-            createdAt: Timestamp.now(),
-            updatedAt: Timestamp.now(),
-          })
-        }
-
-        // Update the event's metrics.views count
-        const eventRef = doc(firestore, "events", eventId)
-        const currentViews = eventData.metrics?.views || 0
-        await updateDoc(eventRef, {
-          "metrics.views": currentViews + 1,
-          updatedAt: Timestamp.now(),
-        })
-      } catch (error) {
-        console.error("Error incrementing view count:", error)
-      }
-    }
-
-    incrementViewCount()
-  }, [currentUser, eventData, canEdit, eventId])
+    recordEventView(eventId, currentUser.uid).catch((error) => {
+      console.error("Error recording view:", error)
+    })
+  }, [profileLoaded, currentUser, eventData, eventId, userPrivilege, userSocietyId])
 
   useEffect(() => {
     const fetchEventData = async () => {

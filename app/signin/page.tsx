@@ -7,6 +7,7 @@ import { getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { app, firestore } from '../../firebase'
 import { doc, getDoc } from 'firebase/firestore'
 import { Eye, EyeOff } from 'lucide-react'
+import { landingPathFor } from '@/lib/auth/account'
 
 export default function SignIn() {
   const auth = getAuth(app)
@@ -32,28 +33,9 @@ export default function SignIn() {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, formData.email, formData.password)
       
-      // Get user privilege from Firestore
       const userDoc = await getDoc(doc(firestore, 'users', userCredential.user.uid))
       const userData = userDoc.data()
-      const privilege = userData?.privilege ?? 0
-      
-      // Route based on privilege level
-      if (privilege >= 2) {
-        // Admin: Route to admin dashboard
-        router.push('/admin')
-      } else if (privilege === 1) {
-        // Society Head: Route to their society page
-        const societyId = userData?.societyId
-        if (societyId) {
-          router.push(`/societies/${societyId}`)
-        } else {
-          // Fallback if societyId is missing, though it should exist for privilege 1
-          router.push('/events')
-        }
-      } else {
-        // Normal user: browse events
-        router.push('/events')
-      }
+      router.push(landingPathFor(userData))
     } catch (err) {
       const error = err as { message?: string }
       setError(error.message || 'An error occurred')

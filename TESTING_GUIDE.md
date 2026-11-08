@@ -2,7 +2,7 @@
 
 ## Overview
 
-All new features and bug fixes must include automated tests before merging to `main`. This guide provides templates, examples, and best practices for writing tests using Jest and React Testing Library.
+All new features and bug fixes must include automated tests before merging to `development`. This guide provides templates, examples, and best practices for writing tests using Jest and React Testing Library.
 
 ---
 
@@ -32,7 +32,7 @@ Tests must be placed in the same directory as the code being tested, with the `.
 
 | Code File | Test File |
 |-----------|-----------|
-| `lib/utils.ts` | `lib/utils.test.ts` |
+| `lib/auth/account.ts` | `lib/auth/account.test.ts` |
 | `lib/auth/login.ts` | `lib/auth/login.test.ts` |
 | `components/ui/Button.tsx` | `components/ui/Button.test.tsx` |
 | `app/api/users/route.ts` | `app/api/users/route.test.ts` |
@@ -50,7 +50,46 @@ npm run test:watch
 
 # Run tests with coverage report
 npm run test:coverage
+
+# Run the Firebase tests (starts the Auth + Firestore emulators, runs tests/, stops them)
+npm run test:emulator
 ```
+
+## Two kinds of tests
+
+| Suite | Command | Where | What it proves |
+|-------|---------|-------|----------------|
+| Unit and page tests | `npm test` | next to the code (`*.test.ts(x)`) | Pure logic gives the right answer, and pages react correctly: redirects, error messages, lists updating. Firebase is mocked. |
+| Emulator tests | `npm run test:emulator` | `tests/integration`, `tests/rules` | The real Firebase calls and `firestore.rules` work together: sign-up, email verification, creating societies, assigning heads, publishing events, counting views, and who is allowed to do what. |
+
+The emulator suite needs Java 11+ (the Firestore emulator is a Java program). It uses the
+offline project `demo-iems`, so it never touches real data. Helpers for creating accounts,
+seeding documents and clicking verification links are in `tests/support/emulator.ts`.
+
+To click through the app against the emulators, run `npm run emulators` in one terminal and
+`NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true npm run dev` in another. The emulator UI is at
+http://127.0.0.1:4000.
+
+### Test behaviour, not types
+
+A test should fail when the feature breaks. These don't, so don't write them:
+
+```typescript
+// Passes no matter what the app does
+expect(typeof event.title).toBe('string')
+expect(Object.keys(society)).toContain('heads')
+```
+
+Write what a user or another part of the app relies on instead:
+
+```typescript
+// Fails if assigning a head stops checking email verification
+await expect(assignSocietyHead(society, 'new@khi.iba.edu.pk', 'CEO'))
+  .rejects.toMatchObject({ code: 'not-verified' })
+```
+
+A quick check that a test is useful: break the code it covers on purpose and confirm the test
+goes red. The older type-only tests were moved to `archive/tests/`.
 
 ---
 
@@ -367,7 +406,7 @@ describe('formatCurrency', () => {
 
 ## Getting Help
 
-- **Existing Examples:** See `lib/utils.test.ts` and `components/ui/button.test.tsx`
+- **Existing Examples:** See `lib/auth/account.test.ts` (unit) and `tests/integration/society-admin.test.ts` (emulator)
 - **Jest Documentation:** https://jestjs.io/docs/getting-started
 - **React Testing Library:** https://testing-library.com/react
 - **Ask for Review:** If unsure about test coverage, ask during PR review
