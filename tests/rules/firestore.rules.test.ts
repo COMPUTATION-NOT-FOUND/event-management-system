@@ -3,7 +3,9 @@
  * (signed out, student, head, admin) and asserts whether Firestore allows the request.
  */
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, getDoc, increment, setDoc, updateDoc } from 'firebase/firestore'
+import {
+  collection, deleteDoc, doc, getDoc, getDocs, increment, query, setDoc, updateDoc, where, writeBatch,
+} from 'firebase/firestore'
 import { closeEmulators, seed, testEnv } from '../support/emulator'
 
 let env: RulesTestEnvironment
@@ -137,5 +139,54 @@ describe('engagement records', () => {
 
   it('must use the id {eventId}_{uid}', async () => {
     await assertFails(setDoc(doc(db('student'), 'eventEngagement/other_student'), record))
+  })
+})
+
+describe('wishlist and registration counters', () => {
+  const engagement = { eventId: 'robo-wars', userId: 'student', hasViewed: true, hasWishlisted: false, isRegistered: false }
+
+  /** One batch: set the student's flag and move the event's counter, as engagement.ts does. */
+  function toggle(uid: string, flag: string, on: boolean, counter: string, by: number, eventId = 'robo-wars') {
+    const store = db(uid)
+    const batch = writeBatch(store)
+    batch.set(doc(store, `eventEngagement/${eventId}_${uid}`), { ...engagement, eventId, userId: uid, [flag]: on })
+    batch.update(doc(store, `events/${eventId}`), { [`metrics.${counter}`]: increment(by), updatedAt: new Date() })
+    return batch.commit()
+  }
+
+  it('move by one when the user flips their own flag', async () => {
+    await assertSucceeds(toggle('student', 'hasWishlisted', true, 'wishlists', 1))
+    await assertSucceeds(toggle('student', 'hasWishlisted', false, 'wishlists', -1))
+    await assertSucceeds(toggle('student', 'isRegistered', true, 'registrations', 1))
+  })
+
+  it('cannot be bumped without flipping the flag, or by more than one', async () => {
+    await assertFails(updateDoc(doc(db('student'), 'events/robo-wars'), { 'metrics.wishlists': increment(1) }))
+    await assertFails(toggle('student', 'hasWishlisted', true, 'wishlists', 2))
+    await assertFails(toggle('student', 'hasWishlisted', true, 'wishlists', -1))
+    await seed({ 'eventEngagement/robo-wars_student': { ...engagement, hasWishlisted: true } })
+    await assertFails(toggle('student', 'hasWishlisted', true, 'wishlists', 1))
+  })
+
+  it('must match the counter to the flag', async () => {
+    await assertFails(toggle('student', 'hasWishlisted', true, 'registrations', 1))
+  })
+
+  it('only accept registrations for published events', async () => {
+    await seed({ 'events/draft': { ...event, status: 'draft' } })
+    await assertFails(toggle('student', 'isRegistered', true, 'registrations', 1, 'draft'))
+    await seed({ 'eventEngagement/draft_student': { ...engagement, eventId: 'draft', isRegistered: true } })
+    await assertSucceeds(toggle('student', 'isRegistered', false, 'registrations', -1, 'draft'))
+  })
+
+  it('let users list only their own records', async () => {
+    await seed({
+      'eventEngagement/robo-wars_student': engagement,
+      'eventEngagement/robo-wars_head': { ...engagement, userId: 'head' },
+    })
+    const store = db('student')
+    const mine = await getDocs(query(collection(store, 'eventEngagement'), where('userId', '==', 'student')))
+    expect(mine.size).toBe(1)
+    await assertFails(getDocs(query(collection(store, 'eventEngagement'), where('userId', '==', 'head'))))
   })
 })

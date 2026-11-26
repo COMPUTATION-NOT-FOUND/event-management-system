@@ -1,114 +1,98 @@
 # Event Management System (EMS)
 
-## Project Overview
-The Event Management System (EMS) is a centralized web platform designed to facilitate event creation, management, and participation for university societies and students. EMS provides role-based access for administrators, society heads, and students, ensuring efficient organization and tracking of events, while delivering personalized recommendations and notifications to students.
+A web platform where university societies publish events and students find, save and register
+for them. Built for IBA Karachi societies.
 
-## Features
-- **Login & Authentication**: Secure role-based access for students, society heads, and administrators.
-- **User Interests**: Students select interests for personalized event recommendations.
-- **Dashboard**: Displays upcoming events, recent updates, and tailored suggestions.
-- **Society Pages**: Each society has a dedicated area showing events, history, members, and announcements.
-- **Event Registration & Participation**: Forms for students to register and track participation.
-- **Calendar Integration**: Sync events with Google/Outlook calendar; reminders included.
-- **Event Search & Summary**: Search by date, type, or society; quick event details overview.
-- **Feedback & QnA**: Students can provide feedback or ask questions related to events.
-- **Notifications**: Push/email notifications for updates, changes, and reminders.
-- **Personal Bucket List**: Track events a student has registered for.
-- **Participation Records**: History of all events attended by each student.
+**Live demo:** _coming soon_ · Try it with `student@demo.test` (see [Deploying](docs/DEPLOY.md#5-add-demo-data-and-the-first-admin))
 
-## Tech Stack
-- **Frontend**: **Next.js**, TypeScript, React.js, Material UI
-- **Backend**: TypeScript, Node.js, Express.js
-- **Database**: PostgreSQL, Firestore, or MongoDB
-- **Deployment**: Vercel
-- **Tools/Integrations**: Firebase (notifications), Google Calendar API, GitHub (version control)
+## What it does
 
-## Architecture
-EMS follows a client-server architecture:
-- **Frontend** communicates with the backend via REST APIs.
-- **Backend** manages user profiles, events, and notifications.
-- **Database** stores users, societies, events, and participation data.
-- **Integrations**: Google Calendar API for syncing events and Firebase for notifications.
+**Students**
+- Browse events on a calendar, filtered by society and type, or search by keyword.
+- **Register** for an event in one click. Registration closes after the deadline or when the event ends.
+- Save events to a **wishlist** with the heart button.
+- **Add to calendar**: download an `.ics` file (Apple, Outlook, any calendar app) or open it in Google Calendar.
+- A **profile** with three lists: *Registered* (upcoming), *Wishlist* and *Attended* (past events they registered for).
 
----
+**Society heads**
+- Create and edit their society's events, including sub-events, galleries and venue details.
+- Draft events stay hidden until published.
+- See views, registrations and wishlist counts per event.
 
-## Setup and Installation
+**Admins**
+- Create societies and assign heads (CEO, CFO, COO) from verified accounts.
+- Dashboard totals for users, events, societies and event views.
 
-Follow these steps to set up the environment and run the project locally.
+Not built yet: notifications, interest-based recommendations, feedback and Q&A.
 
-### 1. Install Node.js via Chocolatey (Windows Users)
+## Tech stack
 
-Chocolatey is recommended for managing Node.js versions.
+- **Next.js 16** (App Router), React 19, TypeScript, Tailwind CSS, Lucide icons
+- **Firebase**: Authentication (email/password with verification), Firestore, Storage
+- **Security rules** enforce roles (student, society head, admin). Students can only change their
+  own records, and counters can only move by one in step with a real wishlist or registration change.
+- **Tests**: Jest unit tests, plus integration and security-rule tests against the Firebase emulators
+- Hosted on **Vercel**
 
-```powershell
-# Download and install Chocolatey (Run in PowerShell)
-powershell -c "irm https://community.chocolatey.org/install.ps1 | iex"
+## Run it locally
 
-# Download and install Node.js (v24.11.0 is the current LTS)
-choco install nodejs --version="24.11.0"
-
-# Verify the Node.js version:
-node -v 
-# Verify npm version:
-npm -v 
-```
-
-### 2. Install Project Dependencies
-
-Once Node.js and npm are available, install all required packages:
+You need Node.js 20 or newer and Java 11+ (for the Firebase emulators).
 
 ```bash
 npm install
+npm install -g firebase-tools
+
+npm run emulators                    # terminal 1: local Auth + Firestore + Storage
+npm run seed:demo -- --emulator      # terminal 2: demo societies, events and logins
 ```
 
-### 3. Run the Development Server
+Create `.env.local`:
 
-Start the local development server:
+```
+NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-iems
+```
+
+Then run `npm run dev` and open <http://localhost:3000>. Sign in as `admin@demo.test`,
+`head@demo.test` or `student@demo.test` with password `demo1234`.
+
+To use a real Firebase project instead, see **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+
+## Tests
 
 ```bash
-npm run dev
+npm test                # unit tests
+npm run test:emulator   # integration + security-rule tests (starts the emulators itself)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result. You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Both run on every pull request (`.github/workflows/pr-tests.yml`).
 
+## Deploying
 
-### Learn More
-
-This project is built using [Next.js](https://nextjs.org). For in-depth information, check the official resources:
-
-  * [Next.js Documentation](https://nextjs.org/docs) - Learn about Next.js features and API.
-  * [Learn Next.js](https://nextjs.org/learn) - An interactive Next.js tutorial.
-
------
+[docs/DEPLOY.md](docs/DEPLOY.md) walks through creating the Firebase project, deploying the
+security rules, setting the Vercel environment variables, and adding demo data.
 
 ## Documentation
 
-This project uses custom JSDoc parsing for automated API documentation generation from JSDoc comments in the source code.
-
-### Generating Documentation
+API docs are generated from JSDoc comments:
 
 ```bash
-# Generate markdown documentation
-npm run docs
-
-# Serve documentation locally for development
-npx vitepress dev docs
+npm run docs        # writes markdown into docs/
+npm run docs:dev    # serves the docs site locally
 ```
 
-Documentation is generated in `docs/markdown/` directory.
+The data model is described in [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Writing guidelines are in
+[docs/guide/documentation-standards.md](docs/guide/documentation-standards.md).
 
-### Documentation Standards
+## Credits
 
-For guidelines on writing documentation, see [DOCUMENTATION_STANDARDS.md](docs/DOCUMENTATION_STANDARDS.md).
+Originally built by **Hamna Sajid**, **Syed Taha** and **Adeena Arif**
+([Hamna-Sajid/event-management-system](https://github.com/Hamna-Sajid/event-management-system)).
+This fork finished registration, wishlists, participation history, calendar export and admin
+stats, added the emulator test suite, and made it deployable.
 
------
-
-## Contributing
-
-Contribution guidelines can be found at [CONTRIBUTING.md](CONTRIBUTING.md).y
-
------
+Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-This project is licensed under the MIT License.
+MIT

@@ -8,7 +8,9 @@ import { Select } from "@/components/ui/select"
 import LoadingScreen from "@/components/loading-screen"
 import Header from "@/components/header"
 import { collection, query, where, orderBy, getDocs } from "firebase/firestore"
-import { firestore } from "@/firebase"
+import { auth, firestore } from "@/firebase"
+import { onAuthStateChanged } from "firebase/auth"
+import { listEngagements } from "@/lib/events/engagement"
 
 interface CalendarEvent {
   id: string
@@ -75,7 +77,7 @@ export default function CalendarView() {
               description: data.description || "",
               registrationLink: data.registrationLink || "",
               metrics: data.metrics || { views: 0, likes: 0, wishlists: 0 },
-              isWishlisted: false, // TODO: Check user's wishlist from eventEngagement collection
+              isWishlisted: false, // filled in from the signed-in user's engagement records below
             })
           }
         })
@@ -92,6 +94,23 @@ export default function CalendarView() {
     fetchEvents()
   }, []) // Only fetch once on mount
 
+  // The signed-in user's wishlist, from their engagement records.
+  const [wishlisted, setWishlisted] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    return onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setWishlisted(new Set())
+        return
+      }
+      try {
+        const records = await listEngagements(user.uid)
+        setWishlisted(new Set(records.filter((r) => r.hasWishlisted).map((r) => r.eventId)))
+      } catch (err) {
+        console.error("Error loading wishlist:", err)
+      }
+    })
+  }, [])
+
   const getDaysInMonth = (date: Date) => {
     return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
   }
@@ -101,13 +120,15 @@ export default function CalendarView() {
   }
 
   // Filter events for current month view
-  const currentMonthEvents = allEvents.filter((event) => {
-    const eventDate = new Date(event.date)
-    return (
-      eventDate.getMonth() === currentDate.getMonth() &&
-      eventDate.getFullYear() === currentDate.getFullYear()
-    )
-  })
+  const currentMonthEvents = allEvents
+    .filter((event) => {
+      const eventDate = new Date(event.date)
+      return (
+        eventDate.getMonth() === currentDate.getMonth() &&
+        eventDate.getFullYear() === currentDate.getFullYear()
+      )
+    })
+    .map((event) => ({ ...event, isWishlisted: wishlisted.has(event.id) }))
 
   // Apply society and event type filters
   const filteredEvents = currentMonthEvents.filter((event) => {

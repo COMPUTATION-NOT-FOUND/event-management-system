@@ -52,7 +52,9 @@ service cloud.firestore {
       allow delete: if isAdmin() || headOf(resource.data.societyId);
       allow update: if isAdmin()
         || (headOf(resource.data.societyId) && request.resource.data.societyId == resource.data.societyId)
-        || isViewCount();
+        || isViewCount()
+        || isEngagementCount(eventId, 'wishlists', 'hasWishlisted')
+        || isEngagementCount(eventId, 'registrations', 'isRegistered');
     }
 
     // Any signed-in visitor may add exactly one view, and touch nothing else.
@@ -61,6 +63,23 @@ service cloud.firestore {
         && changed().hasOnly(['metrics', 'updatedAt'])
         && request.resource.data.metrics.diff(resource.data.metrics).affectedKeys().hasOnly(['views'])
         && request.resource.data.metrics.views == resource.data.metrics.views + 1;
+    }
+
+    // Wishlist and registration counters move by exactly one, and only when the user's own
+    // engagement record flips the matching flag in the same write (lib/events/engagement.ts).
+    // Registering also needs the event to be published.
+    function isEngagementCount(eventId, counter, flag) {
+      let eng = /databases/$(database)/documents/eventEngagement/$(eventId + '_' + request.auth.uid);
+      let before = exists(eng) && get(eng).data.get(flag, false) == true;
+      let after = existsAfter(eng) && getAfter(eng).data.get(flag, false) == true;
+      let oldCount = resource.data.get('metrics', {}).get(counter, 0);
+      let newCount = request.resource.data.get('metrics', {}).get(counter, 0);
+      return signedIn()
+        && changed().hasOnly(['metrics', 'updatedAt'])
+        && request.resource.data.metrics.diff(resource.data.get('metrics', {})).affectedKeys().hasOnly([counter])
+        && before != after
+        && newCount == oldCount + (after ? 1 : -1)
+        && (!after || flag != 'isRegistered' || resource.data.status == 'published');
     }
 
     match /subEvents/{subEventId} {
@@ -77,8 +96,10 @@ service cloud.firestore {
 
     // One record per (event, user), with id "{eventId}_{uid}". Only that user can write it.
     match /eventEngagement/{engagementId} {
-      // Checked on the id, not the data, so reading a record that doesn't exist yet is allowed.
-      allow read: if signedIn() && engagementId.matches('.+_' + request.auth.uid);
+      // Checked on the id, so reading a record that doesn't exist yet is allowed; the userId
+      // check lets a user list their own records ("where userId == me").
+      allow read: if signedIn() && (engagementId.matches('.+_' + request.auth.uid)
+        || resource.data.userId == request.auth.uid);
       allow create, update: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && engagementId == request.resource.data.eventId + '_' + request.auth.uid;

@@ -112,6 +112,7 @@ export interface Event {
     likes: number;
     /** Number of times added to wishlist */
     wishlists: number;
+    registrations?: number;
     /** Number of shares */
     shares: number;
   };

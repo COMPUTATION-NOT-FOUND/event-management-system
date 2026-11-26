@@ -27,7 +27,7 @@ interface AdminStats {
   totalUsers: number
   totalEvents: number
   totalSocieties: number
-  weeklyTraffic: number
+  totalViews: number
 }
 
 export default function AdminDashboard() {
@@ -41,7 +41,7 @@ export default function AdminDashboard() {
     totalUsers: 0,
     totalEvents: 0,
     totalSocieties: 0,
-    weeklyTraffic: 0,
+    totalViews: 0,
   })
 
   const [showAddSocietyModal, setShowAddSocietyModal] = useState(false)
@@ -81,12 +81,19 @@ export default function AdminDashboard() {
         await loadHeadDetails(societiesData)
 
         // Load stats
-        const usersSnapshot = await getDocs(collection(firestore, "users"))
+        const [usersSnapshot, eventsSnapshot] = await Promise.all([
+          getDocs(collection(firestore, "users")),
+          getDocs(collection(firestore, "events")),
+        ])
+        const totalViews = eventsSnapshot.docs.reduce(
+          (sum, d) => sum + (Number(d.data().metrics?.views) || 0),
+          0
+        )
         setStats({
           totalUsers: usersSnapshot.size,
-          totalEvents: 0, // TODO: Implement when events collection exists
+          totalEvents: eventsSnapshot.size,
           totalSocieties: societiesData.length,
-          weeklyTraffic: 0, // TODO: Implement analytics
+          totalViews,
         })
       } catch (error) {
         console.error("Error loading dashboard data:", error)
@@ -254,7 +261,7 @@ export default function AdminDashboard() {
             <div className="text-3xl font-bold text-white">{stats.totalUsers}</div>
           </div>
           <div className="glass rounded-lg p-6">
-            <div className="text-muted-foreground text-sm mb-2">Active Events</div>
+            <div className="text-muted-foreground text-sm mb-2">Events</div>
             <div className="text-3xl font-bold text-white">{stats.totalEvents}</div>
           </div>
           <div className="glass rounded-lg p-6">
@@ -262,8 +269,8 @@ export default function AdminDashboard() {
             <div className="text-3xl font-bold text-white">{stats.totalSocieties}</div>
           </div>
           <div className="glass rounded-lg p-6">
-            <div className="text-muted-foreground text-sm mb-2">Weekly Traffic</div>
-            <div className="text-3xl font-bold text-white">{stats.weeklyTraffic}</div>
+            <div className="text-muted-foreground text-sm mb-2">Event Views (all time)</div>
+            <div className="text-3xl font-bold text-white">{stats.totalViews}</div>
           </div>
         </div>
 

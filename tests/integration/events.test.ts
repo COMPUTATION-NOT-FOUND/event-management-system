@@ -1,10 +1,13 @@
 /**
- * A society head publishing an event and students viewing it, against the emulators.
+ * A society head publishing an event and students viewing, wishlisting and registering for it,
+ * against the emulators.
  */
 import { collection, getDocs, orderBy, query, where } from 'firebase/firestore'
 import { firestore } from '@/firebase'
 import { createEvent } from '@/lib/events'
-import { recordEventView } from '@/lib/events/engagement'
+import {
+  getEngagement, listEngagements, recordEventView, setRegistered, setWishlisted,
+} from '@/lib/events/engagement'
 import { closeEmulators, createAccount, read, resetEmulators, seed, signInAs } from '../support/emulator'
 
 const HEAD = 'head@khi.iba.edu.pk'
@@ -117,5 +120,67 @@ describe('counting views', () => {
   it('cannot record a view for someone else', async () => {
     await expect(recordEventView(eventId, headUid)).rejects.toMatchObject({ code: 'permission-denied' })
     expect((await read(`events/${eventId}`))?.metrics.views).toBe(0)
+  })
+})
+
+describe('wishlist and registration', () => {
+  let eventId: string
+
+  beforeEach(async () => {
+    await signInAs(HEAD)
+    eventId = await createEvent(eventInput())
+    await signInAs(STUDENT)
+  })
+
+  it('toggles the wishlist and keeps the count in step', async () => {
+    await setWishlisted(eventId, studentUid, true)
+    await setWishlisted(eventId, studentUid, true)
+    expect((await read(`events/${eventId}`))?.metrics.wishlists).toBe(1)
+    expect(await getEngagement(eventId, studentUid)).toMatchObject({ hasWishlisted: true, isRegistered: false })
+
+    await setWishlisted(eventId, studentUid, false)
+    expect((await read(`events/${eventId}`))?.metrics.wishlists).toBe(0)
+  })
+
+  it('registers once and lets the student cancel', async () => {
+    await recordEventView(eventId, studentUid)
+    await setRegistered(eventId, studentUid, true)
+    await setRegistered(eventId, studentUid, true)
+    const event = await read(`events/${eventId}`)
+    expect(event?.metrics).toMatchObject({ views: 1, registrations: 1 })
+    expect(await read(`eventEngagement/${eventId}_${studentUid}`)).toMatchObject({ viewCount: 1, isRegistered: true })
+
+    await setRegistered(eventId, studentUid, false)
+    expect((await read(`events/${eventId}`))?.metrics.registrations).toBe(0)
+  })
+
+  it('refuses registration once it has closed', async () => {
+    await signInAs(HEAD)
+    const past = await createEvent(eventInput({
+      title: 'Old Meetup',
+      startDate: new Date('2025-01-10T00:00:00Z'),
+      endDate: new Date('2025-01-10T00:00:00Z'),
+    }))
+    await signInAs(STUDENT)
+    await expect(setRegistered(past, studentUid, true)).rejects.toThrow('Registration for this event is closed')
+    expect((await read(`events/${past}`))?.metrics.registrations).toBe(0)
+  })
+
+  it('cannot act for someone else', async () => {
+    await expect(setWishlisted(eventId, headUid, true)).rejects.toMatchObject({ code: 'permission-denied' })
+    expect((await read(`events/${eventId}`))?.metrics.wishlists).toBe(0)
+  })
+
+  it("lists a student's own records for the profile page", async () => {
+    await signInAs(HEAD)
+    const second = await createEvent(eventInput({ title: 'Robo Expo' }))
+    await signInAs(STUDENT)
+    await setWishlisted(eventId, studentUid, true)
+    await setRegistered(second, studentUid, true)
+
+    const mine = await listEngagements(studentUid)
+    expect(mine.map((e) => [e.eventId, e.hasWishlisted, e.isRegistered]).sort()).toEqual(
+      [[eventId, true, false], [second, false, true]].sort(),
+    )
   })
 })

@@ -78,6 +78,7 @@ export async function createEvent(eventData: {
         views: 0,
         likes: 0,
         wishlists: 0,
+        registrations: 0,
         shares: 0
       },
       tags: eventData.tags || [],

@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useParams } from "next/navigation"
-import { doc, getDoc, collection, getDocs, query, where, updateDoc, addDoc, Timestamp, arrayUnion } from "firebase/firestore"
+import { doc, getDoc, collection, getDocs, query, where, updateDoc, addDoc, Timestamp, arrayUnion, type DocumentData } from "firebase/firestore"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import { firestore, auth, storage } from "@/firebase"
 import { onAuthStateChanged, User } from "firebase/auth"
 import { getUserPrivilege, UserPrivilege } from "@/lib/privileges"
-import { MapPin, Calendar, Clock, DollarSign, Users, Download, Pencil, Plus, Trash2, Upload, X } from "lucide-react"
+import { MapPin, Calendar, Clock, DollarSign, Users, Download, Pencil, Plus, Trash2, Upload, X, CalendarPlus, CheckCircle2, ExternalLink, Heart } from "lucide-react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { showToast } from "@/components/ui/toast"
 import { EventHeader } from "@/components/events/event-header"
@@ -17,7 +18,8 @@ import LoadingScreen from "@/components/loading-screen"
 import { EditableIcon } from "@/components/events/editable-icon"
 import { validateImageFile, validateDocumentFile } from "@/lib/events/validation"
 import { formatVenue } from "@/lib/events/formatters"
-import { recordEventView } from "@/lib/events/engagement"
+import { canRegister, getEngagement, recordEventView, setRegistered, setWishlisted } from "@/lib/events/engagement"
+import { downloadIcs, googleCalendarUrl, type CalendarEvent } from "@/lib/events/calendar-export"
 import Image from "next/image"
 
 
@@ -51,6 +53,7 @@ interface EventData {
     views: number
     likes: number
     wishlists: number
+    registrations?: number
     shares: number
   }
   tags?: string[]
@@ -483,6 +486,10 @@ export default function EventDetailPage() {
 
   const [activeTab, setActiveTab] = useState("description")
   const [isFavorited, setIsFavorited] = useState(false)
+  const [isRegistered, setIsRegistered] = useState(false)
+  const [engagementBusy, setEngagementBusy] = useState(false)
+  // The event as stored, for date maths; eventData holds display strings.
+  const [rawEvent, setRawEvent] = useState<DocumentData | null>(null)
   const [selectedModule, setSelectedModule] = useState<SubEvent | null>(null)
   const [selectedSpeaker, setSelectedSpeaker] = useState<Speaker | null>(null)
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
@@ -597,6 +604,101 @@ export default function EventDetailPage() {
     })
   }, [profileLoaded, currentUser, eventData, eventId, userPrivilege, userSocietyId])
 
+  // The signed-in user's wishlist and registration state for this event.
+  useEffect(() => {
+    if (!currentUser || !eventId) {
+      setIsFavorited(false)
+      setIsRegistered(false)
+      return
+    }
+    let cancelled = false
+    getEngagement(eventId, currentUser.uid)
+      .then((e) => {
+        if (cancelled) return
+        setIsFavorited(e.hasWishlisted)
+        setIsRegistered(e.isRegistered)
+      })
+      .catch((error) => console.error("Error loading engagement:", error))
+    return () => {
+      cancelled = true
+    }
+  }, [currentUser, eventId])
+
+  /** Adjusts a displayed counter after a successful toggle. */
+  const bumpMetric = (key: "wishlists" | "registrations", by: number) => {
+    setEventData((prev) =>
+      prev && prev.metrics
+        ? { ...prev, metrics: { ...prev.metrics, [key]: Math.max(0, (prev.metrics[key] || 0) + by) } }
+        : prev
+    )
+  }
+
+  const toggleWishlist = async () => {
+    if (!currentUser) {
+      showToast("Sign in to save events to your wishlist.", "error")
+      return
+    }
+    if (engagementBusy) return
+    const next = !isFavorited
+    setEngagementBusy(true)
+    setIsFavorited(next)
+    try {
+      await setWishlisted(eventId, currentUser.uid, next)
+      bumpMetric("wishlists", next ? 1 : -1)
+      showToast(next ? "Added to your wishlist." : "Removed from your wishlist.")
+    } catch (error) {
+      console.error("Error updating wishlist:", error)
+      setIsFavorited(!next)
+      showToast("Couldn't update your wishlist. Please try again.", "error")
+    } finally {
+      setEngagementBusy(false)
+    }
+  }
+
+  const toggleRegistration = async () => {
+    if (!currentUser || engagementBusy) return
+    const next = !isRegistered
+    setEngagementBusy(true)
+    try {
+      await setRegistered(eventId, currentUser.uid, next)
+      setIsRegistered(next)
+      bumpMetric("registrations", next ? 1 : -1)
+      showToast(next ? "You're registered. It's listed on your profile." : "Registration cancelled.")
+    } catch (error) {
+      console.error("Error updating registration:", error)
+      const message = error instanceof Error && error.message.includes("closed")
+        ? "Registration for this event is closed."
+        : "Couldn't update your registration. Please try again."
+      showToast(message, "error")
+    } finally {
+      setEngagementBusy(false)
+    }
+  }
+
+  /** The event in the shape the "Add to calendar" helpers need. */
+  const calendarEvent = (): CalendarEvent | null => {
+    const toDate = (v: unknown): Date | null => {
+      if (!v) return null
+      const d = typeof (v as { toDate?: unknown }).toDate === "function"
+        ? (v as { toDate: () => Date }).toDate()
+        : new Date(v as string)
+      return isNaN(d.getTime()) ? null : d
+    }
+    const start = toDate(rawEvent?.startDate)
+    if (!eventData || !start) return null
+    return {
+      id: eventData.id,
+      title: eventData.title,
+      description: eventData.description,
+      venue: formatVenue(eventData.venueDetails, eventData.venue),
+      startDate: start,
+      endDate: toDate(rawEvent?.endDate) ?? undefined,
+      startTime: eventData.startTime,
+      endTime: eventData.endTime,
+      url: typeof window !== "undefined" ? window.location.href : undefined,
+    }
+  }
+
   useEffect(() => {
     const fetchEventData = async () => {
       try {
@@ -639,6 +741,7 @@ export default function EventDetailPage() {
           createdBy: data.createdBy || "",
         }
         setEventData(eventDetails)
+        setRawEvent(data)
 
         // Fetch sub-events if they exist
         if (eventDetails.hasSubEvents && eventDetails.subEventIds && eventDetails.subEventIds.length > 0) {
@@ -1220,7 +1323,7 @@ export default function EventDetailPage() {
       {/* Header */}
       <EventHeader
         isFavorited={isFavorited}
-        onToggleFavorite={() => setIsFavorited(!isFavorited)}
+        onToggleFavorite={toggleWishlist}
         onShare={handleShare}
         currentUser={currentUser}
       />
@@ -1694,22 +1797,84 @@ export default function EventDetailPage() {
                     <Users size={20} className="text-primary" />
                     <p className="text-white font-semibold">{eventData.metrics.views || 0} views</p>
                   </div>
+                  <div className="flex items-center gap-3 mt-2">
+                    <CheckCircle2 size={20} className="text-primary" />
+                    <p className="text-white font-semibold">{eventData.metrics.registrations || 0} registered</p>
+                  </div>
+                  <div className="flex items-center gap-3 mt-2">
+                    <Heart size={20} className="text-primary" />
+                    <p className="text-white font-semibold">{eventData.metrics.wishlists || 0} on wishlists</p>
+                  </div>
                 </div>
               )}
 
-              <div className="pt-4 border-t border-border">
+              <div className="pt-4 border-t border-border space-y-3">
+                {eventData.status === "published" && !canEdit && (() => {
+                  const open = rawEvent ? canRegister(rawEvent) : false
+                  if (!currentUser) {
+                    return open ? (
+                      <Link href="/signin" className="w-full block">
+                        <Button className="w-full glow-button text-white font-semibold py-6 text-lg cursor-pointer">
+                          Sign in to register
+                        </Button>
+                      </Link>
+                    ) : null
+                  }
+                  if (isRegistered) {
+                    return (
+                      <div className="space-y-2">
+                        <p className="flex items-center justify-center gap-2 text-white font-semibold">
+                          <CheckCircle2 size={20} className="text-primary" /> You&apos;re registered
+                        </p>
+                        <Button
+                          variant="outline"
+                          disabled={engagementBusy}
+                          onClick={toggleRegistration}
+                          className="w-full cursor-pointer"
+                        >
+                          Cancel registration
+                        </Button>
+                      </div>
+                    )
+                  }
+                  return open ? (
+                    <Button
+                      disabled={engagementBusy}
+                      onClick={toggleRegistration}
+                      className="w-full glow-button text-white font-semibold py-6 text-lg cursor-pointer"
+                    >
+                      Register Now
+                    </Button>
+                  ) : (
+                    <p className="text-center text-sm text-muted-foreground">Registration is closed.</p>
+                  )
+                })()}
                 {eventData.status === "published" && eventData.registrationLink && (
                   <a
                     href={eventData.registrationLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full block"
+                    className="flex items-center justify-center gap-2 text-sm text-primary hover:text-secondary font-semibold"
                   >
-                    <Button className="w-full glow-button text-white font-semibold py-6 text-lg cursor-pointer">
-                      Register Now
-                    </Button>
+                    Organiser&apos;s sign-up form <ExternalLink size={16} />
                   </a>
                 )}
+                {(() => {
+                  const cal = calendarEvent()
+                  if (!cal) return null
+                  return (
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button variant="outline" onClick={() => downloadIcs(cal)} className="cursor-pointer gap-2">
+                        <CalendarPlus size={16} /> Add to calendar
+                      </Button>
+                      <a href={googleCalendarUrl(cal)} target="_blank" rel="noopener noreferrer">
+                        <Button variant="outline" className="w-full cursor-pointer gap-2">
+                          <Calendar size={16} /> Google Calendar
+                        </Button>
+                      </a>
+                    </div>
+                  )
+                })()}
                 {eventData.status === "completed" && (
                   <Button className="w-full bg-accent hover:bg-accent/80 text-white font-semibold py-6 text-lg cursor-pointer">
                     View Feedback

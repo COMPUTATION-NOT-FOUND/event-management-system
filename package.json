@@ -12,6 +12,7 @@
     "test:coverage": "jest --coverage",
     "test:emulator": "firebase emulators:exec --only auth,firestore --project demo-iems \"jest -c jest.emulator.config.ts\"",
     "emulators": "firebase emulators:start --project demo-iems",
+    "seed:demo": "node scripts/seed-demo.mjs",
     "docs": "node scripts/generate-docs.mjs",
     "docs:dev": "npm run docs && vitepress dev docs"
   },
@@ -42,6 +43,7 @@
     "baseline-browser-mapping": "^2.8.32",
     "eslint": "^9",
     "eslint-config-next": "16.0.1",
+    "firebase-admin": "^13.10.0",
     "firebase-tools": "^13.35.1",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
