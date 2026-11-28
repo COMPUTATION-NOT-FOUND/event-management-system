@@ -3,6 +3,10 @@
 The app is a Next.js site on **Vercel** that talks to a **Firebase** project (sign-in, database
 and file uploads). Both have free tiers that are enough for this. It takes about 20 minutes.
 
+You only need this guide for a real deployment. By default the app builds in **demo mode**: it runs
+on sample data in the visitor's browser and needs no Firebase project (see the README). Importing
+the repository into Vercel with no environment variables gives you that demo.
+
 ## 1. Create the Firebase project
 
 1. Go to <https://console.firebase.google.com> and click **Create a project**. Any name works.
@@ -45,6 +49,7 @@ Leave out `,storage` if you skipped Storage.
 
    | Variable | `firebaseConfig` field |
    | --- | --- |
+   | `NEXT_PUBLIC_DEMO_MODE` | set to `0` (turns off the in-browser demo) |
    | `NEXT_PUBLIC_FIREBASE_API_KEY` | `apiKey` |
    | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | `authDomain` |
    | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | `projectId` |
@@ -88,12 +93,13 @@ account an admin instead, sign up on the site, then in *Firestore > users > (you
 
 ## Running locally without a Firebase project
 
-The Firebase emulators run the whole backend on your machine:
+`npm run dev` alone starts the in-browser demo. To exercise the real Firebase code, the emulators run the whole backend on your machine:
 
 ```bash
 npm run emulators                       # terminal 1: Auth, Firestore, Storage, UI at :4000
 npm run seed:demo -- --emulator         # terminal 2: demo data
-# .env.local:  NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true
+# .env.local:  NEXT_PUBLIC_DEMO_MODE=0
+#              NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true
 #              NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-iems
 npm run dev                             # http://localhost:3000
 ```

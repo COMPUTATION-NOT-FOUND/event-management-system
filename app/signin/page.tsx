@@ -8,6 +8,7 @@ import { app, firestore } from '../../firebase'
 import { doc, getDoc } from 'firebase/firestore'
 import { Eye, EyeOff } from 'lucide-react'
 import { landingPathFor } from '@/lib/auth/account'
+import { DemoLogins } from '@/components/demo/demo-logins'
 
 export default function SignIn() {
   const auth = getAuth(app)
@@ -58,6 +59,8 @@ export default function SignIn() {
             <p className="text-muted-foreground">Sign in to your IEMS account</p>
           </div>
         </div>
+
+        <DemoLogins onError={setError} />
 
         {/* Sign In Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -115,7 +118,7 @@ export default function SignIn() {
           <div className="text-right">
             <Link
               href="/forgot-password"
-              className="text-sm text-primary hover:text-secondary transition-colors font-medium"
+              className="text-sm text-brand-bright hover:text-white transition-colors font-medium"
             >
               Forgot Password?
             </Link>
@@ -135,7 +138,7 @@ export default function SignIn() {
         <div className="text-center">
           <p className="text-[rgba(255,255,255,0.6)]">
             Don&apos;t have an account?{' '}
-            <Link href="/signup" className="text-primary hover:text-secondary font-semibold transition-colors">
+            <Link href="/signup" className="text-brand-bright hover:text-white font-semibold transition-colors">
               Sign Up
             </Link>
           </p>

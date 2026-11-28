@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Poppins, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastContainer } from "@/components/ui/toast";
+import { DemoNotice } from "@/components/demo/demo-notice";
 
 // Poppins matches iba.edu.pk
 const poppins = Poppins({
@@ -17,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
     title: "Event Management System",
-    description: "Minimal setup with Firebase and Next.js",
+    description: "Find, follow and run campus society events.",
 };
 
 export default function RootLayout({
@@ -33,6 +34,7 @@ export default function RootLayout({
             >
                 <ToastContainer />
                 {children}
+                <DemoNotice />
             </body>
         </html>
     );

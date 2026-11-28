@@ -3,7 +3,8 @@
 A web platform where university societies publish events and students find, save and register
 for them. Built for IBA Karachi societies.
 
-**Live demo:** _coming soon_ · Try it with `student@demo.test` (see [Deploying](docs/DEPLOY.md#5-add-demo-data-and-the-first-admin))
+**Live demo:** _coming soon_. The sign-in page has one-click demo accounts for a student, a
+society head and an admin. Nothing needs setting up: the demo runs on sample data in your browser.
 
 ## What it does
 
@@ -36,27 +37,46 @@ Not built yet: notifications, interest-based recommendations, feedback and Q&A.
 
 ## Run it locally
 
-You need Node.js 20 or newer and Java 11+ (for the Firebase emulators).
+You need Node.js 20 or newer.
 
 ```bash
 npm install
+npm run dev
+```
+
+Open <http://localhost:3000> and pick a demo account on the sign-in page, or sign in with
+`student@demo.test`, `head@demo.test` or `admin@demo.test` and password `demo1234`.
+
+### Demo mode
+
+Demo mode is on by default. `next.config.ts` swaps the Firebase SDK for the in-browser stand-ins in
+[`demo/`](demo/), so the app needs no Firebase project or keys:
+
+- The seed data is three societies and ten events dated relative to today, plus one account per role
+  ([`demo/fixtures.ts`](demo/fixtures.ts)).
+- Everything you change (registrations, wishlists, new events, uploaded images, new accounts) is
+  saved in your browser's localStorage. Other visitors never see it.
+- The **Reset demo** button in the bottom-left corner restores the seed data.
+
+### Real Firebase
+
+Set `NEXT_PUBLIC_DEMO_MODE=0` to use Firebase. Against the local emulators (needs Java 11+):
+
+```bash
 npm install -g firebase-tools
-
 npm run emulators                    # terminal 1: local Auth + Firestore + Storage
-npm run seed:demo -- --emulator      # terminal 2: demo societies, events and logins
+npm run seed:demo -- --emulator      # terminal 2: the same demo data and logins
 ```
 
-Create `.env.local`:
+with this `.env.local`:
 
 ```
+NEXT_PUBLIC_DEMO_MODE=0
 NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-iems
 ```
 
-Then run `npm run dev` and open <http://localhost:3000>. Sign in as `admin@demo.test`,
-`head@demo.test` or `student@demo.test` with password `demo1234`.
-
-To use a real Firebase project instead, see **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+For a real Firebase project, see **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
 ## Tests
 
@@ -69,6 +89,7 @@ Both run on every pull request (`.github/workflows/pr-tests.yml`).
 
 ## Deploying
 
+The demo deploys to Vercel as it is, with no environment variables. To run on real Firebase,
 [docs/DEPLOY.md](docs/DEPLOY.md) walks through creating the Firebase project, deploying the
 security rules, setting the Vercel environment variables, and adding demo data.
 
@@ -86,10 +107,10 @@ The data model is described in [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Writing
 
 ## Credits
 
-Originally built by **Hamna Sajid**, **Syed Taha** and **Adeena Arif**
+Built by **Hamna Sajid**, **Syed Taha**, **Adeena Arif** and **Muhammad Usman**
 ([Hamna-Sajid/event-management-system](https://github.com/Hamna-Sajid/event-management-system)).
-This fork finished registration, wishlists, participation history, calendar export and admin
-stats, added the emulator test suite, and made it deployable.
+This fork, maintained by Muhammad Usman, finished registration, wishlists, participation history, calendar export and admin
+stats, added the emulator test suite, added the in-browser demo mode, and made it deployable.
 
 Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
