@@ -43,7 +43,7 @@ export default function ForgotPassword() {
       <div className="w-full max-w-md glass rounded-xl p-8 space-y-8">
         {/* Logo and Title */}
         <div className="flex flex-col items-center gap-4">
-          <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-electric-blue to-magenta flex items-center justify-center">
+          <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-brand-bright to-brand flex items-center justify-center">
             <Mail className="text-white" size={24} />
           </div>
           <div className="text-center">

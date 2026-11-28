@@ -418,7 +418,7 @@ export default function CalendarView() {
                     <Heart size={16} className="text-red-400" /> {selectedEvent.metrics.likes}
                   </span>
                   <span className="text-white text-sm flex items-center gap-1">
-                    <Eye size={16} className="text-blue-400" /> {selectedEvent.metrics.views}
+                    <Eye size={16} className="text-brand-bright" /> {selectedEvent.metrics.views}
                   </span>
                   <span className="text-white text-sm flex items-center gap-1">
                     <Star size={16} className="text-yellow-400" /> {selectedEvent.metrics.wishlists}

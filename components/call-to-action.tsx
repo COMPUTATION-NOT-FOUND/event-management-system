@@ -46,7 +46,7 @@ export default function CallToAction() {
       <div className="max-w-4xl mx-auto">
         <div className="glass rounded-2xl p-12 md:p-16 text-center glass-hover">
           {/* Icon */}
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-electric-blue via-purple-600 to-magenta mb-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-brand-bright via-primary to-brand mb-6">
             <Sparkles size={32} className="text-white" />
           </div>
 

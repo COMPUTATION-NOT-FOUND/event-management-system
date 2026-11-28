@@ -70,7 +70,7 @@ export default function SocietiesPage() {
                   href={`/societies/${s.id}`}
                   className="group flex h-full gap-4 glass rounded-2xl p-5 border border-white/10 hover:border-white/25 transition"
                 >
-                  <div className="w-14 h-14 flex-shrink-0 rounded-xl bg-gradient-to-br from-electric-blue to-magenta flex items-center justify-center text-xl font-bold text-white">
+                  <div className="w-14 h-14 flex-shrink-0 rounded-xl bg-gradient-to-br from-brand-bright to-brand flex items-center justify-center text-xl font-bold text-white">
                     {s.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">

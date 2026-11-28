@@ -63,17 +63,17 @@ export default function Hero() {
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
       {/* Animated background gradient */}
       <div className="absolute inset-0 bg-gradient-premium">
-        <div className="absolute top-10 left-1/4 w-96 h-96 bg-electric-blue rounded-full blur-3xl opacity-30 animate-blob" />
+        <div className="absolute top-10 left-1/4 w-96 h-96 bg-brand-bright rounded-full blur-3xl opacity-30 animate-blob" />
         <div
-          className="absolute bottom-10 right-1/4 w-80 h-80 bg-magenta rounded-full blur-3xl opacity-30 animate-blob"
+          className="absolute bottom-10 right-1/4 w-80 h-80 bg-brand rounded-full blur-3xl opacity-30 animate-blob"
           style={{ animationDelay: "2s" }}
         />
         <div
-          className="absolute top-1/3 right-10 w-96 h-96 bg-purple-500 rounded-full blur-3xl opacity-25 animate-blob"
+          className="absolute top-1/3 right-10 w-96 h-96 bg-primary rounded-full blur-3xl opacity-25 animate-blob"
           style={{ animationDelay: "4s" }}
         />
         <div
-          className="absolute bottom-1/3 left-10 w-[28rem] h-[28rem] bg-electric-blue rounded-full blur-3xl opacity-25 animate-blob"
+          className="absolute bottom-1/3 left-10 w-[28rem] h-[28rem] bg-brand-bright rounded-full blur-3xl opacity-25 animate-blob"
           style={{ animationDelay: "6s" }}
         />
       </div>
@@ -87,7 +87,7 @@ export default function Hero() {
         {/* Main Headline */}
         <h1 className="text-5xl md:text-7xl font-bold text-foreground mb-6 leading-tight">
           Your Gateway to{" "}
-          <span className="bg-gradient-to-r from-electric-blue to-magenta bg-clip-text text-transparent">IBA Events</span>
+          <span className="bg-gradient-to-r from-brand-bright to-brand bg-clip-text text-transparent">IBA Events</span>
         </h1>
 
         {/* Subheadline */}
@@ -100,15 +100,15 @@ export default function Hero() {
         <div className="glass glass-hover rounded-2xl p-8 md:p-12 mb-12 max-w-2xl mx-auto">
           <div className="grid md:grid-cols-3 gap-6 mb-8">
             <div>
-              <div className="text-3xl font-bold bg-gradient-to-r from-electric-blue to-magenta bg-clip-text text-transparent mb-2">{stats.events}</div>
+              <div className="text-3xl font-bold bg-gradient-to-r from-brand-bright to-brand bg-clip-text text-transparent mb-2">{stats.events}</div>
               <p className="text-sm text-muted-foreground">Upcoming Events</p>
             </div>
             <div>
-              <div className="text-3xl font-bold bg-gradient-to-r from-electric-blue to-magenta bg-clip-text text-transparent mb-2">{stats.societies}</div>
+              <div className="text-3xl font-bold bg-gradient-to-r from-brand-bright to-brand bg-clip-text text-transparent mb-2">{stats.societies}</div>
               <p className="text-sm text-muted-foreground">Active Societies</p>
             </div>
             <div>
-              <div className="text-3xl font-bold bg-gradient-to-r from-electric-blue to-magenta bg-clip-text text-transparent mb-2">{stats.users}</div>
+              <div className="text-3xl font-bold bg-gradient-to-r from-brand-bright to-brand bg-clip-text text-transparent mb-2">{stats.users}</div>
               <p className="text-sm text-muted-foreground">Users</p>
             </div>
           </div>
@@ -130,7 +130,7 @@ export default function Hero() {
           <Link href="/signin">
             <Button
               variant="outline"
-              className="border-border text-foreground hover:bg-magenta w-full sm:w-auto "
+              className="border-border text-foreground hover:bg-brand w-full sm:w-auto "
             >
               Already have an account?
             </Button>

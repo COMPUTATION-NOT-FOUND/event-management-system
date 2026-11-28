@@ -224,10 +224,10 @@ export default function SocietyPage() {
       <div className="relative min-h-screen overflow-hidden" style={{ backgroundColor: "var(--bg-default)" }}>
         {/* Animated Background Blobs */}
         <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-          <div className="absolute top-[10%] left-[5%] w-96 h-96 bg-gradient-to-r from-electric-blue/30 to-cyan-500/30 rounded-full blur-3xl animate-blob"></div>
-          <div className="absolute top-[60%] right-[10%] w-80 h-80 bg-gradient-to-r from-magenta/30 to-pink-500/30 rounded-full blur-3xl animate-blob animation-delay-3000"></div>
-          <div className="absolute bottom-[15%] left-[15%] w-72 h-72 bg-gradient-to-r from-purple-500/30 to-indigo-500/30 rounded-full blur-3xl animate-blob animation-delay-5000"></div>
-          <div className="absolute top-[30%] right-[25%] w-64 h-64 bg-gradient-to-r from-cyan-500/25 to-electric-blue/25 rounded-full blur-3xl animate-blob animation-delay-7000"></div>
+          <div className="absolute top-[10%] left-[5%] w-96 h-96 bg-gradient-to-r from-brand-bright/30 to-red-950/30 rounded-full blur-3xl animate-blob"></div>
+          <div className="absolute top-[60%] right-[10%] w-80 h-80 bg-gradient-to-r from-brand/30 to-red-900/30 rounded-full blur-3xl animate-blob animation-delay-3000"></div>
+          <div className="absolute bottom-[15%] left-[15%] w-72 h-72 bg-gradient-to-r from-primary/30 to-rose-950/30 rounded-full blur-3xl animate-blob animation-delay-5000"></div>
+          <div className="absolute top-[30%] right-[25%] w-64 h-64 bg-gradient-to-r from-primary/25 to-brand-bright/25 rounded-full blur-3xl animate-blob animation-delay-7000"></div>
         </div>
 
         <div className="relative z-10">

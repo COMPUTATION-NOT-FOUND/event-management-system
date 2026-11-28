@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { Bell, Undo2 } from "lucide-react";
 import { getAuth } from "firebase/auth";
 import { getDoc, doc } from "firebase/firestore";
 import { app, firestore } from "../../../firebase"; 
@@ -10,17 +11,17 @@ const styles = {
   bgGradient: {
     minHeight: "100vh",
     width: "100vw",
-    background: "radial-gradient(circle at 50% 0, #123075 70%, #2d0353 100%)",
+    background: "radial-gradient(circle at 50% 0, #2b070e 70%, #110205 100%)",
     boxSizing: "border-box" as const
   },
   card: {
     maxWidth: 550,
     margin: "45px auto",
     borderRadius: 18,
-    background: "rgba(23, 32, 54, 0.60)",
-    boxShadow: "0 8px 40px rgba(36,0,65,0.42)",
+    background: "rgba(28, 5, 8, 0.60)",
+    boxShadow: "0 8px 40px rgba(17,2,5,0.42)",
     paddingBottom: "28px",
-    border: "1px solid #2b3285",
+    border: "1px solid #4a0f14",
     fontFamily: "inherit"
   },
   cardHeader: {
@@ -33,7 +34,7 @@ const styles = {
     width: 44,
     height: 44,
     borderRadius: 12,
-    background: "linear-gradient(135deg,#6a98ff 40%,#7049f7 100%)",
+    background: "linear-gradient(135deg,#d9474e 40%,#7f1519 100%)",
     color: "#fff",
     fontWeight: 700,
     fontSize: "1.6rem",
@@ -43,26 +44,26 @@ const styles = {
   },
   nav: { display: "flex", gap: 22, alignItems: "center" },
   navLink: {
-    color: "#6a98ff", fontWeight: 600, fontSize: "1rem", cursor: "pointer", textDecoration: "none"
+    color: "#d9474e", fontWeight: 600, fontSize: "1rem", cursor: "pointer", textDecoration: "none"
   },
   section: {
-    background: "rgba(31,49,114,0.43)",
+    background: "rgba(60,10,16,0.43)",
     borderRadius: 13,
     padding: "0 37px 14px 37px",
     margin: "32px 0"
   },
   sectionLabel: {
-    fontWeight: 700, color: "#6a98ff", fontSize: "1.08rem", marginBottom: 17, marginTop: 20, fontFamily: "inherit"
+    fontWeight: 700, color: "#d9474e", fontSize: "1.08rem", marginBottom: 17, marginTop: 20, fontFamily: "inherit"
   },
   subEventCard: {
-    background: "rgba(39,32,86,0.85)",
+    background: "rgba(43,7,14,0.85)",
     borderRadius: 11,
     padding: "23px 18px 17px 18px",
     marginBottom: 17,
     position: "relative" as const,
-    boxShadow: "0 2px 16px #3119592b"
+    boxShadow: "0 2px 16px #4a0f142b"
   },
-  subEventTitle: { fontWeight: 700, fontSize: "1.1em", marginBottom: 7, color: "#2146a0" },
+  subEventTitle: { fontWeight: 700, fontSize: "1.1em", marginBottom: 7, color: "#7f1519" },
   deleteBtn: {
     position: "absolute" as const,
     top: 19,
@@ -71,25 +72,25 @@ const styles = {
     border: "none",
     fontSize: "1.25rem",
     cursor: "pointer",
-    color: "#fd5a8f",
+    color: "#f87171",
     zIndex: 2
   },
-  label: { color: "#bdbfff", fontWeight: 500, fontSize: "1rem", display: "block", marginBottom: 4 },
+  label: { color: "#f0d6d7", fontWeight: 500, fontSize: "1rem", display: "block", marginBottom: 4 },
   input: {
-    width: "100%", borderRadius: 8, border: "1.5px solid #383ba7",
-    padding: "11px", marginBottom: 9, background: "rgba(23,27,50,0.95)",
+    width: "100%", borderRadius: 8, border: "1.5px solid #5c1419",
+    padding: "11px", marginBottom: 9, background: "rgba(28,5,8,0.95)",
     color: "#fff", fontSize: "1rem", fontFamily: "inherit", fontWeight: 500
   },
   row: { display: "flex", gap: "15px", marginBottom: 7 },
   dashed: {
-    border: "2px dashed #7049f7",
+    border: "2px dashed #7f1519",
     borderRadius: 8,
     textAlign: "center" as const,
     margin: "13px 6px 2px 6px",
     padding: "16px 8px",
     cursor: "pointer",
-    background: "#312b6145",
-    color: "#6a98ff",
+    background: "#5c141945",
+    color: "#d9474e",
     fontWeight: 500,
     fontSize: "1.07em"
   },
@@ -100,17 +101,17 @@ const styles = {
     marginTop: 27
   },
   btn: {
-    background: "linear-gradient(90deg,#2870F0 0,#6D2B9A 100%)",
+    background: "linear-gradient(90deg,#8a151b 0,#5a0f13 100%)",
     color: "#fff", borderRadius: 8, padding: "12px 30px",
     border: "none", fontWeight: "bold",
     fontSize: 17,
-    boxShadow: "0 3px 12px #6d2b9a62",
+    boxShadow: "0 3px 12px #5a0f1362",
     cursor: "pointer",
     fontFamily: "inherit"
   },
   btnSecondary: {
-    background: "rgba(18,48,117,0.6)", color: "#cbd9f6", borderRadius: 8, padding: "12px 30px",
-    border: "2px solid #2870f0", fontWeight: "bold", fontSize: 17, cursor: "pointer", fontFamily: "inherit"
+    background: "rgba(43,7,14,0.6)", color: "#f3e3e4", borderRadius: 8, padding: "12px 30px",
+    border: "2px solid #8a151b", fontWeight: "bold", fontSize: 17, cursor: "pointer", fontFamily: "inherit"
   }
 };
 
@@ -346,13 +347,13 @@ export default function SubEventsPage() {
         <div style={styles.cardHeader}>
           <div style={{ display: "flex", alignItems: "center", gap: 17 }}>
             <div style={styles.logoBlock}>IE</div>
-            <span style={{ fontWeight: "bold", color: "#6a98ff", fontSize: 22, fontFamily: "inherit" }}>IEMS</span>
+            <span style={{ fontWeight: "bold", color: "#d9474e", fontSize: 22, fontFamily: "inherit" }}>IEMS</span>
           </div>
           <div style={styles.nav}>
             <Link href={societyName ? `/societies/${societyName}` : "#"} style={styles.navLink}>Dashboard</Link>
             <Link href={userId ? `/profiles/${userId}` : "#"} style={styles.navLink}>My Profile</Link>
-            <span style={{ fontSize: "1.35rem", color: "#c16ff7", filter: "blur(0.2px)" }}>🔔</span>
-            <span style={{ fontSize: "1.2rem", color: "#f6faff", opacity: 0.74 }}>↩️</span>
+            <Bell size={22} color="#e8a3a6" aria-label="Notifications" />
+            <Undo2 size={20} color="#ffffff" opacity={0.72} aria-label="Back" />
           </div>
         </div>
         <div style={styles.section}>
@@ -360,21 +361,21 @@ export default function SubEventsPage() {
           
           {/* Debug info */}
           {!mainEventData && (
-            <div style={{ background: "rgba(253,90,143,0.1)", border: "1px solid #fd5a8f", borderRadius: 8, padding: 12, marginBottom: 15, fontSize: "0.9rem", color: "#ffc6d9" }}>
+            <div style={{ background: "rgba(248,113,113,0.1)", border: "1px solid #f87171", borderRadius: 8, padding: 12, marginBottom: 15, fontSize: "0.9rem", color: "#f3e3e4" }}>
               <strong>Debug Info:</strong> No main event data loaded. 
               <br />Please go back to the main form and click &quot;Manage Sub-events&quot; button.
             </div>
           )}
           
           {mainEventData && (
-            <div style={{ background: "rgba(90,255,198,0.1)", border: "1px solid #5affc6", borderRadius: 8, padding: 12, marginBottom: 15, fontSize: "0.85rem", color: "#5affc6" }}>
+            <div style={{ background: "rgba(74,222,128,0.1)", border: "1px solid #4ade80", borderRadius: 8, padding: 12, marginBottom: 15, fontSize: "0.85rem", color: "#4ade80" }}>
               <strong>Main Event:</strong> {mainEventData.title || "Untitled"}
             </div>
           )}
 
-          {errorMsg && <div style={{ color: "#fd5a8f", marginBottom: 9, fontSize: "0.95rem" }}>{errorMsg}</div>}
-          {successMsg && <div style={{ color: "#5affc6", marginBottom: 9 }}>{successMsg}</div>}
-          {loading && <div style={{ color: "#bdbfff", marginBottom: 9 }}>Processing...</div>}
+          {errorMsg && <div style={{ color: "#f87171", marginBottom: 9, fontSize: "0.95rem" }}>{errorMsg}</div>}
+          {successMsg && <div style={{ color: "#4ade80", marginBottom: 9 }}>{successMsg}</div>}
+          {loading && <div style={{ color: "#f0d6d7", marginBottom: 9 }}>Processing...</div>}
 
           {subEvents.map((sub, idx) => (
             <div key={idx} style={styles.subEventCard}>

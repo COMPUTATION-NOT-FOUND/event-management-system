@@ -4,86 +4,89 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Premium glassmorphism color palette with dark background and vibrant accents */
-  --background: oklch(0.08 0 0);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.12 0 0);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.12 0 0);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.5 0.3 264);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.6 0.25 320);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.25 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.6 0.28 328);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.2 0 0);
-  --input: oklch(0.15 0 0);
-  --ring: oklch(0.5 0.3 264);
-  --chart-1: oklch(0.6 0.28 264);
-  --chart-2: oklch(0.5 0.3 328);
-  --chart-3: oklch(0.55 0.25 150);
-  --chart-4: oklch(0.65 0.2 60);
-  --chart-5: oklch(0.6 0.22 30);
+  /* IBA Karachi palette (iba.edu.pk): maroon #7f1519 on a deep maroon-black base */
+  --background: #110205;
+  --foreground: #ffffff;
+  --card: #1c0508;
+  --card-foreground: #ffffff;
+  --popover: #1c0508;
+  --popover-foreground: #ffffff;
+  --primary: #7f1519;
+  --primary-foreground: #ffffff;
+  --secondary: #2b070e;
+  --secondary-foreground: #ffffff;
+  --muted: #2b070e;
+  --muted-foreground: #c9b3b5;
+  --accent: #8a151b;
+  --accent-foreground: #ffffff;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #d9474e;
+  --chart-1: #d9474e;
+  --chart-2: #7f1519;
+  --chart-3: #c1c1c1;
+  --chart-4: #e8a3a6;
+  --chart-5: #454546;
   --radius: 0.625rem;
-  --sidebar: oklch(0.12 0 0);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.5 0.3 264);
-  --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.6 0.25 320);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(0.2 0 0);
-  --sidebar-ring: oklch(0.5 0.3 264);
-  /* Add custom colors for glassmorphism accents */
-  --electric-blue: oklch(0.55 0.3 264);
-  --magenta: oklch(0.5 0.3 328);
-  --emerald: oklch(0.6 0.25 150);
+  --sidebar: #1c0508;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #7f1519;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2b070e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #d9474e;
+  /* Brand accents: --brand is IBA maroon, --brand-bright is the readable tint for text/glow on dark */
+  --brand: #7f1519;
+  --brand-bright: #d9474e;
+  --brand-dark: #5a0f13;
 }
 
 .dark {
-  --background: oklch(0.08 0 0);
-  --foreground: oklch(0.98 0 0);
-  --card: oklch(0.12 0 0);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.12 0 0);
-  --popover-foreground: oklch(0.98 0 0);
-  --primary: oklch(0.5 0.3 264);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.6 0.25 320);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.25 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.6 0.28 328);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.2 0 0);
-  --input: oklch(0.15 0 0);
-  --ring: oklch(0.5 0.3 264);
-  --chart-1: oklch(0.6 0.28 264);
-  --chart-2: oklch(0.5 0.3 328);
-  --chart-3: oklch(0.55 0.25 150);
-  --chart-4: oklch(0.65 0.2 60);
-  --chart-5: oklch(0.6 0.22 30);
-  --sidebar: oklch(0.12 0 0);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: oklch(0.5 0.3 264);
-  --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.6 0.25 320);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(0.2 0 0);
-  --sidebar-ring: oklch(0.5 0.3 264);
-  --electric-blue: oklch(0.55 0.3 264);
-  --magenta: oklch(0.5 0.3 328);
-  --emerald: oklch(0.6 0.25 150);
+  /* IBA Karachi palette (iba.edu.pk): maroon #7f1519 on a deep maroon-black base */
+  --background: #110205;
+  --foreground: #ffffff;
+  --card: #1c0508;
+  --card-foreground: #ffffff;
+  --popover: #1c0508;
+  --popover-foreground: #ffffff;
+  --primary: #7f1519;
+  --primary-foreground: #ffffff;
+  --secondary: #2b070e;
+  --secondary-foreground: #ffffff;
+  --muted: #2b070e;
+  --muted-foreground: #c9b3b5;
+  --accent: #8a151b;
+  --accent-foreground: #ffffff;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #d9474e;
+  --chart-1: #d9474e;
+  --chart-2: #7f1519;
+  --chart-3: #c1c1c1;
+  --chart-4: #e8a3a6;
+  --chart-5: #454546;
+  --radius: 0.625rem;
+  --sidebar: #1c0508;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #7f1519;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2b070e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #d9474e;
+  /* Brand accents: --brand is IBA maroon, --brand-bright is the readable tint for text/glow on dark */
+  --brand: #7f1519;
+  --brand-bright: #d9474e;
+  --brand-dark: #5a0f13;
 }
 
 @theme inline {
-  --font-sans: "Geist", "Geist Fallback";
+  --font-sans: var(--font-poppins), "Poppins", sans-serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback";
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -116,10 +119,9 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  /* Add custom accent colors for glassmorphism */
-  --color-electric-blue: var(--electric-blue);
-  --color-magenta: var(--magenta);
-  --color-emerald: var(--emerald);
+  --color-brand: var(--brand);
+  --color-brand-bright: var(--brand-bright);
+  --color-brand-dark: var(--brand-dark);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -143,33 +145,16 @@
   }
 
   .glass-hover {
-    @apply hover:border-electric-blue/50 hover:shadow-lg hover:shadow-magenta/20 transition-all;
+    @apply hover:border-brand-bright/50 hover:shadow-lg hover:shadow-brand/30 transition-all;
   }
 
   .glow-button {
-    @apply bg-gradient-to-r from-electric-blue to-magenta text-white font-semibold hover:shadow-lg hover:shadow-magenta/40 transition-all duration-300 hover:scale-105 active:scale-95;
+    @apply bg-gradient-to-r from-brand to-brand-dark text-white font-semibold hover:shadow-lg hover:shadow-brand-bright/30 transition-all duration-300 hover:scale-105 active:scale-95;
   }
 
   .bg-gradient-premium {
-    @apply bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950;
+    @apply bg-gradient-to-b from-[#110205] via-[#2b070e] to-[#110205];
   }
-}
-
-/* Glassmorphism utilities (legacy) */
-/* Glassmorphism utilities (legacy) */
-.glass {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-.glass-hover {
-  transition: all 0.3s ease;
-}
-
-.glass-hover:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.25);
 }
 
 /* Blob animation for hero background */
@@ -230,7 +215,7 @@
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--secondary);
+  background: var(--brand-bright);
 }
 
 /* Custom scrollbar for calendar days */
@@ -248,7 +233,7 @@
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: var(--secondary);
+  background: var(--brand-bright);
 }
 
 .scrollbar-track-transparent::-webkit-scrollbar-track {

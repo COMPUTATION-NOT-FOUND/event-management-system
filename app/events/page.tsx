@@ -81,7 +81,7 @@ function EventsList() {
           <h1 className="text-3xl md:text-4xl font-bold text-white">Events</h1>
           <p className="text-muted-foreground mt-2">Everything happening across IBA societies.</p>
         </div>
-        <Link href="/calendar" className="text-sm text-electric-blue hover:underline">
+        <Link href="/calendar" className="text-sm text-brand-bright hover:underline">
           Open calendar view
         </Link>
       </div>
@@ -130,7 +130,7 @@ function EventsList() {
         <div className="text-center py-16">
           <p className="text-white font-medium">{emptyText}</p>
           {(q || when !== "all") && events.length > 0 && (
-            <button className="mt-3 text-sm text-electric-blue hover:underline" onClick={() => go({ q: "", when: "all" })}>
+            <button className="mt-3 text-sm text-brand-bright hover:underline" onClick={() => go({ q: "", when: "all" })}>
               Show all events
             </button>
           )}
@@ -143,7 +143,7 @@ function EventsList() {
                 href={`/events/${e.id}`}
                 className="group block h-full glass rounded-2xl overflow-hidden border border-white/10 hover:border-white/25 transition"
               >
-                <div className="aspect-[16/9] bg-gradient-to-br from-electric-blue/30 to-magenta/30">
+                <div className="aspect-[16/9] bg-gradient-to-br from-brand-bright/30 to-brand/30">
                   {e.coverImage && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={e.coverImage} alt="" className="w-full h-full object-cover" loading="lazy" />
