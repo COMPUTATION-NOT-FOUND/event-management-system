@@ -196,7 +196,7 @@ export default function SignUp() {
         <div className="text-center">
           <p className="text-[rgba(255,255,255,0.6)]">
             Already have an account?{' '}
-            <Link href="/signin" className="text-primary hover:text-secondary font-semibold transition-colors">
+            <Link href="/signin" className="text-brand-bright hover:text-white font-semibold transition-colors">
               Sign In
             </Link>
           </p>

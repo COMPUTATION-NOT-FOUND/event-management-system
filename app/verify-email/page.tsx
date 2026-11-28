@@ -134,15 +134,15 @@ export default function VerifyEmail() {
         <div className="rounded-lg bg-card border border-border p-4">
           <ol className="space-y-2 text-sm text-muted-foreground">
             <li className="flex gap-2">
-              <span className="text-primary font-bold">1.</span>
+              <span className="text-brand-bright font-bold">1.</span>
               <span>Check your email inbox (and spam folder)</span>
             </li>
             <li className="flex gap-2">
-              <span className="text-primary font-bold">2.</span>
+              <span className="text-brand-bright font-bold">2.</span>
               <span>Click the verification link in the email</span>
             </li>
             <li className="flex gap-2">
-              <span className="text-primary font-bold">3.</span>
+              <span className="text-brand-bright font-bold">3.</span>
               <span>Return to this page and click &quot;I&apos;ve Verified My Email&quot;</span>
             </li>
           </ol>

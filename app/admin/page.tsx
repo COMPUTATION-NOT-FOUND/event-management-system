@@ -318,8 +318,8 @@ export default function AdminDashboard() {
                       <span
                         className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${
                           getHeadCount(society.heads) === society.maxHeads
-                            ? "bg-primary/20 text-primary"
-                            : "bg-primary/10 text-primary/70"
+                            ? "bg-primary/20 text-brand-bright"
+                            : "bg-primary/10 text-brand-bright/70"
                         }`}
                       >
                         {getHeadCount(society.heads)}/{society.maxHeads}
@@ -328,7 +328,7 @@ export default function AdminDashboard() {
                     <td className="py-4 px-4">
                       <Button
                         onClick={() => openManageHeads(society)}
-                        className="bg-primary/20 text-primary hover:bg-primary/30 text-sm font-medium"
+                        className="bg-primary/20 text-brand-bright hover:bg-primary/30 text-sm font-medium"
                       >
                         Manage Heads
                       </Button>
@@ -397,13 +397,13 @@ export default function AdminDashboard() {
                           className="flex items-center justify-between bg-card rounded-lg p-3"
                         >
                           <div className="flex items-center gap-3">
-                            <User size={16} className="text-primary" />
+                            <User size={16} className="text-brand-bright" />
                             <div>
                               <div className="flex items-center gap-2">
                                 <p className="text-sm text-white font-medium">
                                   {headDetails[headId]?.name || "..."}
                                 </p>
-                                <span className="px-2 py-0.5 text-xs font-semibold bg-primary/20 text-primary rounded">
+                                <span className="px-2 py-0.5 text-xs font-semibold bg-primary/20 text-brand-bright rounded">
                                   {role}
                                 </span>
                               </div>

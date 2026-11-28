@@ -193,12 +193,12 @@ export default function SocietyPage() {
   const themeStyles = `
     :root {
       --bg-default: oklch(0.08 0 0);
-      --bg-secondary-default: oklch(0.15 0.05 328);
+      --bg-secondary-default: #2b070e;
       --header-bg-default: oklch(0.08 0 0 / 0.8);
-      --glass-default: oklch(0.55 0.3 264 / 0.1);
-      --border-default: oklch(0.55 0.3 264 / 0.2);
-      --accent-1-default: oklch(0.55 0.3 264);
-      --accent-2-default: oklch(0.5 0.3 328);
+      --glass-default: rgb(217 71 78 / 0.08);
+      --border-default: rgb(217 71 78 / 0.22);
+      --accent-1-default: #d9474e;
+      --accent-2-default: #7f1519;
       --text-primary-default: #ffffff;
       --text-secondary-default: #b0b0b0;
     }

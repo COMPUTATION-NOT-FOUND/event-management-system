@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Bell, Undo2 } from "lucide-react";
+import { Bell, Trash2, Undo2 } from "lucide-react";
 import { getAuth } from "firebase/auth";
 import { getDoc, doc } from "firebase/firestore";
 import { app, firestore } from "../../../firebase"; 
@@ -381,7 +381,7 @@ export default function SubEventsPage() {
             <div key={idx} style={styles.subEventCard}>
               <div style={styles.subEventTitle}>Sub-event {idx + 1}</div>
               {subEvents.length > 1 && (
-                <button style={styles.deleteBtn} onClick={() => handleRemoveSubEvent(idx)} aria-label="Delete sub-event">🗑️</button>
+                <button style={styles.deleteBtn} onClick={() => handleRemoveSubEvent(idx)} aria-label="Delete sub-event"><Trash2 size={18} /></button>
               )}
               <div>
                 <label style={styles.label}>Title:</label>

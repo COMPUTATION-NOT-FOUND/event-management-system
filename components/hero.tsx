@@ -16,7 +16,7 @@ import { getTotalEvents, getTotalSocieties, getTotalUsers } from "@/lib/stats"
  * This is the main landing page hero section that:
  * - Fetches real-time statistics from Firestore on component mount
  * - Displays event count, society count, and user count
- * - Provides primary CTA (Join Waitlist) and secondary CTA (Sign In)
+ * - Provides primary CTA (Create an account) and secondary CTA (Sign in / demo accounts)
  * - Uses glassmorphism design for the statistics card
  * 
  * Statistics are fetched in parallel using `Promise.all` for optimal performance.
@@ -61,19 +61,19 @@ export default function Hero() {
 
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-      {/* Animated background gradient */}
+      {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-premium">
-        <div className="absolute top-10 left-1/4 w-96 h-96 bg-brand-bright rounded-full blur-3xl opacity-30 animate-blob" />
+        <div className="absolute top-10 left-1/4 w-96 h-96 bg-brand-bright rounded-full blur-3xl opacity-30 " />
         <div
-          className="absolute bottom-10 right-1/4 w-80 h-80 bg-brand rounded-full blur-3xl opacity-30 animate-blob"
+          className="absolute bottom-10 right-1/4 w-80 h-80 bg-brand rounded-full blur-3xl opacity-30 "
           style={{ animationDelay: "2s" }}
         />
         <div
-          className="absolute top-1/3 right-10 w-96 h-96 bg-primary rounded-full blur-3xl opacity-25 animate-blob"
+          className="absolute top-1/3 right-10 w-96 h-96 bg-primary rounded-full blur-3xl opacity-25 "
           style={{ animationDelay: "4s" }}
         />
         <div
-          className="absolute bottom-1/3 left-10 w-[28rem] h-[28rem] bg-brand-bright rounded-full blur-3xl opacity-25 animate-blob"
+          className="absolute bottom-1/3 left-10 w-[28rem] h-[28rem] bg-brand-bright rounded-full blur-3xl opacity-25 "
           style={{ animationDelay: "6s" }}
         />
       </div>
@@ -81,7 +81,7 @@ export default function Hero() {
       <div className="relative z-10 w-full max-w-4xl mx-auto px-6 text-center">
         {/* Badge */}
         <div className="inline-block mb-8 px-4 py-2 glass rounded-full">
-          <span className="text-sm text-foreground/80">✨ Coming Soon to IBA</span>
+          <span className="text-sm text-foreground/80">For IBA Karachi students and societies</span>
         </div>
 
         {/* Main Headline */}
@@ -92,8 +92,8 @@ export default function Hero() {
 
         {/* Subheadline */}
         <p className="text-lg md:text-xl text-muted-foreground mb-12 max-w-2xl mx-auto leading-relaxed">
-          Discover events, connect with societies, and manage your campus experience all in one place. 
-          Join the waitlist for early access.
+          Find events, follow societies and register in one place. Society heads publish and
+          manage their own events; admins look after societies and their heads.
         </p>
 
         {/* Hero Card with Glassmorphism */}
@@ -114,12 +114,12 @@ export default function Hero() {
           </div>
 
           <p className="text-foreground/80 mb-6">
-            Be among the first to experience a unified platform for discovering and managing all IBA events.
+            This is a live demo: sign in with a sample student, society head or admin account to try it.
           </p>
 
           <Link href="/signup">
             <Button className="w-full glow-button py-6 text-lg">
-              Join Waitlist
+              Create an account
               <ArrowRight size={20} className="ml-2" />
             </Button>
           </Link>
@@ -132,7 +132,7 @@ export default function Hero() {
               variant="outline"
               className="border-border text-foreground hover:bg-brand w-full sm:w-auto "
             >
-              Already have an account?
+              Sign in or use a demo account
             </Button>
           </Link>
         </div>

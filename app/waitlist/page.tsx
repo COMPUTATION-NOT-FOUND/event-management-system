@@ -84,7 +84,7 @@ export default function WaitlistThankYou() {
             <div className="space-y-4">
               <div className="flex gap-4 items-start">
                 <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-                  <Mail className="text-primary" size={20} />
+                  <Mail className="text-brand-bright" size={20} />
                 </div>
                 <div>
                   <h3 className="font-medium text-white mb-1">Check Your Email</h3>
@@ -96,7 +96,7 @@ export default function WaitlistThankYou() {
 
               <div className="flex gap-4 items-start">
                 <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-                  <Bell className="text-primary" size={20} />
+                  <Bell className="text-brand-bright" size={20} />
                 </div>
                 <div>
                   <h3 className="font-medium text-white mb-1">Stay Tuned</h3>
@@ -108,7 +108,7 @@ export default function WaitlistThankYou() {
 
               <div className="flex gap-4 items-start">
                 <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-                  <Calendar className="text-primary" size={20} />
+                  <Calendar className="text-brand-bright" size={20} />
                 </div>
                 <div>
                   <h3 className="font-medium text-white mb-1">Early Access</h3>
@@ -123,10 +123,10 @@ export default function WaitlistThankYou() {
           {/* Browse now */}
           <div className="rounded-lg bg-primary/10 border border-primary/20 p-4">
             <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-primary">Already live:</span> browse{' '}
-              <Link href="/events" className="text-primary hover:underline">events</Link>,{' '}
-              <Link href="/societies" className="text-primary hover:underline">societies</Link> and the{' '}
-              <Link href="/calendar" className="text-primary hover:underline">calendar</Link>.
+              <span className="font-semibold text-brand-bright">Already live:</span> browse{' '}
+              <Link href="/events" className="text-brand-bright hover:underline">events</Link>,{' '}
+              <Link href="/societies" className="text-brand-bright hover:underline">societies</Link> and the{' '}
+              <Link href="/calendar" className="text-brand-bright hover:underline">calendar</Link>.
             </p>
           </div>
 
@@ -150,7 +150,7 @@ export default function WaitlistThankYou() {
             Questions? Contact us at{' '}
             <a 
               href="mailto:support@iems.edu.pk" 
-              className="text-primary hover:text-secondary transition-colors"
+              className="text-brand-bright hover:text-white transition-colors"
             >
               support@iems.edu.pk
             </a>

@@ -143,10 +143,17 @@ function EventsList() {
                 href={`/events/${e.id}`}
                 className="group block h-full glass rounded-2xl overflow-hidden border border-white/10 hover:border-white/25 transition"
               >
-                <div className="aspect-[16/9] bg-gradient-to-br from-brand-bright/30 to-brand/30">
-                  {e.coverImage && (
+                <div className="aspect-[16/9] bg-gradient-to-br from-brand to-brand-dark">
+                  {e.coverImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={e.coverImage} alt="" className="w-full h-full object-cover" loading="lazy" />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-white" aria-hidden>
+                      <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">
+                        {new Date(`${e.date}T00:00`).toLocaleDateString("en-GB", { month: "short" })}
+                      </span>
+                      <span className="text-5xl font-bold leading-none tabular-nums">{Number(e.date.slice(8, 10))}</span>
+                    </div>
                   )}
                 </div>
                 <div className="p-5 space-y-2">

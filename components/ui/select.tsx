@@ -137,7 +137,7 @@ export function Select({ value, onChange, options, placeholder = "Select an opti
               className={`w-full px-4 py-2 text-left transition-colors first:rounded-t-lg last:rounded-b-lg ${
                 option.disabled
                   ? 'text-muted-foreground cursor-not-allowed'
-                  : 'text-foreground hover:text-primary hover:bg-accent/10'
+                  : 'text-foreground hover:text-brand-bright hover:bg-accent/10'
               }`}
             >
               {option.label}

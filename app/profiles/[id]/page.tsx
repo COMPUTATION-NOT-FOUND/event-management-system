@@ -125,7 +125,7 @@ export default function UserProfilePage() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-foreground text-2xl mb-4">{error || "User not found"}</h1>
-          <Link href="/" className="text-primary hover:text-secondary">
+          <Link href="/" className="text-brand-bright hover:text-white">
             Return to Home
           </Link>
         </div>
@@ -196,7 +196,7 @@ export default function UserProfilePage() {
           {shown.length === 0 ? (
             <div className="glass rounded-xl p-10 text-center text-muted-foreground">
               <p>{current.empty}</p>
-              <Link href="/calendar" className="inline-block mt-4 text-primary hover:text-secondary font-semibold">
+              <Link href="/calendar" className="inline-block mt-4 text-brand-bright hover:text-white font-semibold">
                 Browse events
               </Link>
             </div>

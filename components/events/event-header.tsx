@@ -125,7 +125,7 @@ export function EventHeader({
           >
             <Heart
               size={20}
-              className={isFavorited ? "fill-primary text-primary" : "text-muted-foreground"}
+              className={isFavorited ? "fill-primary text-brand-bright" : "text-muted-foreground"}
             />
           </button>
           

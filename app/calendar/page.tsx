@@ -339,9 +339,9 @@ export default function CalendarView() {
                               <button
                                 key={event.id}
                                 onClick={() => setSelectedEvent(event)}
-                                className={`text-left group cursor-pointer transition-colors text-xs truncate leading-tight hover:text-primary flex-shrink-0 ${
+                                className={`text-left group cursor-pointer transition-colors text-xs truncate leading-tight hover:text-brand-bright flex-shrink-0 ${
                                   event.isWishlisted
-                                    ? "text-primary font-medium"
+                                    ? "text-brand-bright font-medium"
                                     : "text-muted-foreground"
                                 }`}
                                 title={event.title}
@@ -353,7 +353,7 @@ export default function CalendarView() {
                             {dayEvents.length > 3 && (
                               <button
                                 onClick={() => setSelectedEvent(dayEvents[0])}
-                                className="text-xs text-primary/80 hover:text-primary transition-colors flex-shrink-0"
+                                className="text-xs text-brand-bright/80 hover:text-brand-bright transition-colors flex-shrink-0"
                               >
                                 +{dayEvents.length - 3} more
                               </button>

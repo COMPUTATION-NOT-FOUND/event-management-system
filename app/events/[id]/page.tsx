@@ -283,7 +283,7 @@ function ModuleDetailModal({
               />
             ) : (
               <div className="flex items-center gap-2 text-white">
-                <Clock size={18} className="text-primary" />
+                <Clock size={18} className="text-brand-bright" />
                 <span>{module.time} {module.duration && `(${module.duration})`}</span>
               </div>
             )}
@@ -319,7 +319,7 @@ function ModuleDetailModal({
               />
             ) : (
               <div className="flex items-center gap-2 text-white font-semibold">
-                <DollarSign size={18} className="text-primary" />
+                <DollarSign size={18} className="text-brand-bright" />
                 <span>{module.price}</span>
               </div>
             )}
@@ -339,7 +339,7 @@ function ModuleDetailModal({
                 />
               ) : (
                 <div className="flex items-center gap-2 text-white">
-                  <MapPin size={18} className="text-primary" />
+                  <MapPin size={18} className="text-brand-bright" />
                   <span>{module.venue}</span>
                 </div>
               )}
@@ -376,7 +376,7 @@ function ModuleDetailModal({
                       rel="noopener noreferrer"
                       className="flex items-center gap-3 p-3 glass rounded-lg hover:bg-accent transition-colors flex-1"
                     >
-                      <Download size={18} className="text-primary" />
+                      <Download size={18} className="text-brand-bright" />
                       <span className="text-muted-foreground font-medium flex-1">{module.documents[0].name}</span>
                     </a>
                     {canEdit && (
@@ -406,7 +406,7 @@ function ModuleDetailModal({
                 ) : null}
                 {canEdit && module.documents.length === 0 && (
                   <label className="flex items-center gap-3 p-3 glass rounded-lg hover:bg-accent transition-colors cursor-pointer">
-                    <Upload size={18} className="text-primary" />
+                    <Upload size={18} className="text-brand-bright" />
                     <span className="text-muted-foreground flex-1">Upload Document</span>
                     <span className="text-muted-foreground/70 text-xs">Max: 10MB</span>
                     <input
@@ -423,7 +423,7 @@ function ModuleDetailModal({
                 )}
                 {canEdit && module.documents.length > 0 && (
                   <label className="flex items-center gap-3 p-3 glass rounded-lg hover:bg-accent transition-colors cursor-pointer">
-                    <Upload size={18} className="text-primary" />
+                    <Upload size={18} className="text-brand-bright" />
                     <span className="text-muted-foreground flex-1">Replace Document</span>
                     <span className="text-muted-foreground/70 text-xs">Max: 10MB</span>
                     <input
@@ -1330,13 +1330,17 @@ export default function EventDetailPage() {
 
       {/* Hero Section */}
       <section className="relative h-96 overflow-hidden group">
-        <Image
-          src={eventData.coverImage || "/placeholder.png"}
-          alt={eventData.title}
-          fill
-          className="object-cover"
-          priority
-        />
+        {eventData.coverImage && eventData.coverImage !== "/placeholder.png" ? (
+          <Image
+            src={eventData.coverImage}
+            alt={eventData.title}
+            fill
+            className="object-cover"
+            priority
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-brand to-brand-dark" aria-hidden />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent"></div>
         <div className="absolute inset-0 backdrop-blur-sm border border-border"></div>
 
@@ -1346,13 +1350,13 @@ export default function EventDetailPage() {
             className="absolute top-6 right-6 glass glass-hover rounded-full p-3 z-10 group-hover:scale-110 transition-transform cursor-pointer"
             title="Change cover image"
           >
-            <Upload size={20} className="text-primary" />
+            <Upload size={20} className="text-brand-bright" />
           </button>
         )}
 
         <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-12">
           <div className="max-w-7xl mx-auto w-full">
-            <p className="text-primary font-semibold mb-3">{eventData.societyName}</p>
+            <p className="text-brand-bright font-semibold mb-3">{eventData.societyName}</p>
             <div className="flex items-center gap-3">
               <h1 className="text-4xl sm:text-5xl font-bold text-white max-w-3xl">{eventData.title}</h1>
               {canEdit && <EditableIcon onClick={() => openEditModal("title", eventData.title)} />}
@@ -1369,8 +1373,8 @@ export default function EventDetailPage() {
               onClick={() => setActiveTab(tab.toLowerCase())}
               className="py-4 px-2 font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer"
               style={{
-                color: activeTab === tab.toLowerCase() ? "oklch(0.55 0.3 264)" : "var(--muted-foreground)",
-                borderColor: activeTab === tab.toLowerCase() ? "oklch(0.55 0.3 264)" : "transparent",
+                color: activeTab === tab.toLowerCase() ? "var(--brand-bright)" : "var(--muted-foreground)",
+                borderColor: activeTab === tab.toLowerCase() ? "var(--brand-bright)" : "transparent",
               }}
             >
               {tab}
@@ -1413,7 +1417,7 @@ export default function EventDetailPage() {
                       {eventData.tags && eventData.tags.map((tag, idx) => (
                         <span
                           key={idx}
-                          className="px-4 py-2 bg-primary/20 text-primary rounded-full text-sm font-semibold flex items-center gap-2"
+                          className="px-4 py-2 bg-primary/20 text-brand-bright rounded-full text-sm font-semibold flex items-center gap-2"
                         >
                           {tag}
                           {editingTags && (
@@ -1427,7 +1431,7 @@ export default function EventDetailPage() {
                                 setEventData({ ...eventData, tags: updatedTags })
                                 showToast("Tag removed successfully!", "success")
                               }}
-                              className="hover:text-secondary transition-colors cursor-pointer"
+                              className="hover:text-white transition-colors cursor-pointer"
                             >
                               <X size={14} />
                             </button>
@@ -1514,7 +1518,7 @@ export default function EventDetailPage() {
                       {canEdit && (
                         <label className="relative h-40 rounded-lg border-2 border-dashed border-border hover:border-primary bg-card hover:bg-card/80 flex items-center justify-center cursor-pointer transition-all group">
                           <div className="text-center">
-                            <Upload size={32} className="text-muted-foreground group-hover:text-primary mx-auto mb-2 transition-colors" />
+                            <Upload size={32} className="text-muted-foreground group-hover:text-brand-bright mx-auto mb-2 transition-colors" />
                             <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors block mb-1">
                               Add Image
                             </span>
@@ -1577,16 +1581,16 @@ export default function EventDetailPage() {
                         )}
                         
                         <div className="p-4">
-                          <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
+                          <h3 className="font-semibold text-white mb-2 group-hover:text-brand-bright transition-colors">
                             {module.title}
                           </h3>
                           <div className="space-y-2 text-sm text-muted-foreground">
                             <div className="flex items-center gap-2">
-                              <Clock size={14} className="text-primary" />
+                              <Clock size={14} className="text-brand-bright" />
                               <span>{module.time}</span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <DollarSign size={14} className="text-primary" />
+                              <DollarSign size={14} className="text-brand-bright" />
                               <span className="font-semibold text-white">{module.price}</span>
                             </div>
                           </div>
@@ -1697,7 +1701,7 @@ export default function EventDetailPage() {
                 <div className="glass rounded-lg p-8 space-y-6">
                   <div>
                     <p className="text-sm text-muted-foreground mb-2">Society</p>
-                    <p className="text-primary font-semibold text-lg">{eventData.societyName}</p>
+                    <p className="text-brand-bright font-semibold text-lg">{eventData.societyName}</p>
                   </div>
                   {eventData.venueDetails?.address && (
                     <div>
@@ -1716,7 +1720,7 @@ export default function EventDetailPage() {
                           href={eventData.venueDetails.mapLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary hover:text-secondary font-semibold text-sm flex items-center gap-2 flex-1 cursor-pointer"
+                          className="text-brand-bright hover:text-white font-semibold text-sm flex items-center gap-2 flex-1 cursor-pointer"
                         >
                           <MapPin size={16} />
                           View on Map
@@ -1737,7 +1741,7 @@ export default function EventDetailPage() {
                 <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Venue</p>
                 <div className="flex items-start gap-3 justify-between">
                   <div className="flex items-start gap-3 flex-1">
-                    <MapPin size={20} className="text-primary flex-shrink-0 mt-1" />
+                    <MapPin size={20} className="text-brand-bright flex-shrink-0 mt-1" />
                     <p className="text-white font-semibold">{venueDisplay}</p>
                   </div>
                   {canEdit && <EditableIcon onClick={() => openEditModal("venue", venueDisplay)} />}
@@ -1749,14 +1753,14 @@ export default function EventDetailPage() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-3 justify-between">
                     <div className="flex items-center gap-3 flex-1">
-                      <Calendar size={20} className="text-primary" />
+                      <Calendar size={20} className="text-brand-bright" />
                       <p className="text-white font-semibold">{eventData.startDate}</p>
                     </div>
                     {canEdit && <EditableIcon onClick={() => openEditModal("date", eventData.startDate)} />}
                   </div>
                   <div className="flex items-center gap-3 justify-between">
                     <div className="flex items-center gap-3 flex-1">
-                      <Clock size={20} className="text-primary" />
+                      <Clock size={20} className="text-brand-bright" />
                       <p className="text-white font-semibold">
                         {eventData.startTime} - {eventData.endTime}
                       </p>
@@ -1781,7 +1785,7 @@ export default function EventDetailPage() {
                       href={eventData.registrationLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary hover:text-secondary font-semibold text-sm truncate flex-1"
+                      className="text-brand-bright hover:text-white font-semibold text-sm truncate flex-1"
                     >
                       {eventData.registrationLink}
                     </a>
@@ -1794,15 +1798,15 @@ export default function EventDetailPage() {
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Engagement</p>
                   <div className="flex items-center gap-3">
-                    <Users size={20} className="text-primary" />
+                    <Users size={20} className="text-brand-bright" />
                     <p className="text-white font-semibold">{eventData.metrics.views || 0} views</p>
                   </div>
                   <div className="flex items-center gap-3 mt-2">
-                    <CheckCircle2 size={20} className="text-primary" />
+                    <CheckCircle2 size={20} className="text-brand-bright" />
                     <p className="text-white font-semibold">{eventData.metrics.registrations || 0} registered</p>
                   </div>
                   <div className="flex items-center gap-3 mt-2">
-                    <Heart size={20} className="text-primary" />
+                    <Heart size={20} className="text-brand-bright" />
                     <p className="text-white font-semibold">{eventData.metrics.wishlists || 0} on wishlists</p>
                   </div>
                 </div>
@@ -1824,7 +1828,7 @@ export default function EventDetailPage() {
                     return (
                       <div className="space-y-2">
                         <p className="flex items-center justify-center gap-2 text-white font-semibold">
-                          <CheckCircle2 size={20} className="text-primary" /> You&apos;re registered
+                          <CheckCircle2 size={20} className="text-brand-bright" /> You&apos;re registered
                         </p>
                         <Button
                           variant="outline"
@@ -1854,7 +1858,7 @@ export default function EventDetailPage() {
                     href={eventData.registrationLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 text-sm text-primary hover:text-secondary font-semibold"
+                    className="flex items-center justify-center gap-2 text-sm text-brand-bright hover:text-white font-semibold"
                   >
                     Organiser&apos;s sign-up form <ExternalLink size={16} />
                   </a>
@@ -2013,7 +2017,7 @@ export default function EventDetailPage() {
                       placeholder="speaker@example.com"
                     />
                   ) : (
-                    <a href={`mailto:${selectedSpeaker.email}`} className="text-primary hover:text-secondary">{selectedSpeaker.email}</a>
+                    <a href={`mailto:${selectedSpeaker.email}`} className="text-brand-bright hover:text-white">{selectedSpeaker.email}</a>
                   )}
                 </div>
               )}
@@ -2031,7 +2035,7 @@ export default function EventDetailPage() {
                       placeholder="https://linkedin.com/in/username"
                     />
                   ) : (
-                    <a href={selectedSpeaker.linkedin} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-secondary">{selectedSpeaker.linkedin}</a>
+                    <a href={selectedSpeaker.linkedin} target="_blank" rel="noopener noreferrer" className="text-brand-bright hover:text-white">{selectedSpeaker.linkedin}</a>
                   )}
                 </div>
               )}
@@ -2090,7 +2094,7 @@ export default function EventDetailPage() {
             <div className="space-y-4">
               <div>
                 <label className="text-sm font-semibold text-foreground mb-2 block">
-                  Title <span className="text-primary">*</span>
+                  Title <span className="text-brand-bright">*</span>
                 </label>
                 <input
                   type="text"
@@ -2116,7 +2120,7 @@ export default function EventDetailPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-semibold text-foreground mb-2 block">
-                    Time <span className="text-primary">*</span>
+                    Time <span className="text-brand-bright">*</span>
                   </label>
                   <input
                     type="text"
@@ -2198,7 +2202,7 @@ export default function EventDetailPage() {
             <div className="space-y-4">
               <div>
                 <label className="text-sm font-semibold text-foreground mb-2 block">
-                  Name <span className="text-primary">*</span>
+                  Name <span className="text-brand-bright">*</span>
                 </label>
                 <input
                   type="text"
@@ -2211,7 +2215,7 @@ export default function EventDetailPage() {
 
               <div>
                 <label className="text-sm font-semibold text-foreground mb-2 block">
-                  Title/Position <span className="text-primary">*</span>
+                  Title/Position <span className="text-brand-bright">*</span>
                 </label>
                 <input
                   type="text"

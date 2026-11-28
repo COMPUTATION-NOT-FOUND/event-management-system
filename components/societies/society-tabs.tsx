@@ -275,7 +275,7 @@ function ManageEventsTab({ theme, initialEvents, handleDeleteEvent, handleEditEv
     switch (status.toLowerCase()) {
       case "published": return "#10b981"
       case "draft": return "#6b7280"
-      case "concluded": return "#8b5cf6"
+      case "concluded": return "#a8a29e"
       default: return `var(--accent-1-${theme})`
     }
   }
@@ -459,7 +459,7 @@ function OverviewTab({ theme, societyData, events, members }: { theme: string, s
                 )}
                 
                 <div className="p-6">
-                  <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors" style={{ color: `var(--text-primary-${theme})` }}>
+                  <h3 className="text-xl font-bold mb-3 group-hover:text-brand-bright transition-colors" style={{ color: `var(--text-primary-${theme})` }}>
                     {event.title}
                   </h3>
                   <div className="space-y-2 mb-4">
